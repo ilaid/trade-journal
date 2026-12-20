@@ -102,40 +102,40 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
     setBusy("");
   };
 
-  const lbl = { fontSize: 11, color: "#475569", marginBottom: 4, display: "block" };
+  const lbl = { fontSize: 11, color: "var(--ink-3)", marginBottom: 4, display: "block" };
 
   return (
     <div className="sc" dir="rtl" style={{ maxWidth: 460, marginBottom: 10 }}>
-      <div style={{ fontSize: 9, color: "#64748b", marginBottom: 4, textTransform: "uppercase" }}>🔗 ברוקר · Tradovate</div>
-      <div style={{ fontSize: 11, color: "#64748b", marginBottom: 14, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 4, textTransform: "uppercase" }}>🔗 ברוקר · Tradovate</div>
+      <div style={{ fontSize: 11, color: "var(--ink-muted)", marginBottom: 14, lineHeight: 1.5 }}>
         לכל תיק פרופ יש התחברות משלו ב-Tradovate — חבר כל אחד בנפרד ובחר לאיזה תיק ביומן הוא מזין. העסקאות הסגורות ייובאו אוטומטית עם כניסה, יציאה, חוזים ורווח אמיתיים.
       </div>
 
       {loading ? (
-        <div style={{ fontSize: 11, color: "#94a3b8" }}>טוען…</div>
+        <div style={{ fontSize: 11, color: "var(--faint)" }}>טוען…</div>
       ) : (
         <>
           {conns.map((c) => {
             const ok = c.status === "connected";
             return (
-              <div key={c.id} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 12px", marginBottom: 8, background: "#f8fafc" }}>
+              <div key={c.id} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px", marginBottom: 8, background: "var(--surface-2)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: ok ? "#16a34a" : "#dc2626", flexShrink: 0 }} />
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>{c.label || "(ללא שם)"}</span>
-                  <span style={{ fontSize: 9, color: "#64748b", border: "1px solid #cbd5e1", borderRadius: 5, padding: "1px 5px" }}>{c.env === "live" ? "Live" : "Demo"}</span>
-                  {c.auth_type === "oauth" && <span style={{ fontSize: 9, color: "#5b52e0", border: "1px solid #c7d2fe", background: "#eef2ff", borderRadius: 5, padding: "1px 5px" }}>🔐 OAuth</span>}
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: ok ? "var(--good)" : "var(--bad)", flexShrink: 0 }} />
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink)" }}>{c.label || "(ללא שם)"}</span>
+                  <span style={{ fontSize: 9, color: "var(--ink-muted)", border: "1px solid var(--border-2)", borderRadius: 5, padding: "1px 5px" }}>{c.env === "live" ? "Live" : "Demo"}</span>
+                  {c.auth_type === "oauth" && <span style={{ fontSize: 9, color: "var(--accent)", border: "1px solid var(--accent)", background: "var(--accent-soft)", borderRadius: 5, padding: "1px 5px" }}>🔐 OAuth</span>}
                 </div>
-                <div style={{ fontSize: 10, color: "#64748b", marginBottom: 8, lineHeight: 1.6 }}>
+                <div style={{ fontSize: 10, color: "var(--ink-muted)", marginBottom: 8, lineHeight: 1.6 }}>
                   {c.account_id ? `מזין לתיק: ${accountName(c.account_id) || `#${c.account_id}`}` : "לא משויך לתיק — ייכנס לתיק הפעיל"}
                   <br />
                   {c.last_sync_at ? `סנכרון אחרון: ${new Date(c.last_sync_at).toLocaleString("he-IL")}` : "טרם סונכרן."}
-                  {c.last_error && <span style={{ color: "#dc2626" }}><br />{c.last_error}</span>}
+                  {c.last_error && <span style={{ color: "var(--bad)" }}><br />{c.last_error}</span>}
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <button onClick={() => sync(c.id)} disabled={!!busy} style={{ ...BP, padding: "5px 12px", fontSize: 10 }}>
                     {busy === `sync-${c.id}` ? "מסנכרן…" : "סנכרן"}
                   </button>
-                  <button onClick={() => disconnect(c)} disabled={!!busy} style={{ background: "#fee2e2", border: "1px solid #dc2626", borderRadius: 8, color: "#dc2626", cursor: "pointer", fontSize: 10, padding: "5px 10px" }}>
+                  <button onClick={() => disconnect(c)} disabled={!!busy} style={{ background: "var(--bad-soft)", border: "1px solid var(--bad)", borderRadius: 8, color: "var(--bad)", cursor: "pointer", fontSize: 10, padding: "5px 10px" }}>
                     נתק
                   </button>
                 </div>
@@ -150,14 +150,14 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
           )}
 
           {!adding ? (
-            <button onClick={() => { setAdding(true); setMsg(null); }} style={{ background: "none", border: "1px dashed #94a3b8", borderRadius: 8, color: "#475569", cursor: "pointer", fontSize: 11, padding: "7px 14px", width: "100%" }}>
+            <button onClick={() => { setAdding(true); setMsg(null); }} style={{ background: "none", border: "1px dashed var(--faint)", borderRadius: 8, color: "var(--ink-3)", cursor: "pointer", fontSize: 11, padding: "7px 14px", width: "100%" }}>
               + הוסף תיק מסחר
             </button>
           ) : (
-            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 12 }}>
+            <div style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}>
               <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
                 {["demo", "live"].map((e) => (
-                  <button key={e} onClick={() => set("env", e)} className="pill" style={form.env === e ? { background: "#5b52e0", color: "#fff", borderColor: "#5b52e0" } : {}}>
+                  <button key={e} onClick={() => set("env", e)} className="pill" style={form.env === e ? { background: "var(--accent)", color: "var(--on-accent)", borderColor: "var(--accent)" } : {}}>
                     {e === "demo" ? "Demo" : "Live"}
                   </button>
                 ))}
@@ -182,16 +182,16 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
               <button onClick={oauth} disabled={!!busy} style={{ ...BP, width: "100%", padding: "10px 16px", fontSize: 12 }}>
                 {busy === "oauth" ? "מעביר ל-Tradovate…" : "🔐 התחבר דרך Tradovate"}
               </button>
-              <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 6, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 10, color: "var(--faint)", marginTop: 6, lineHeight: 1.5 }}>
                 תועבר לעמוד ההתחברות של Tradovate עצמה. הסיסמה שלך לא עוברת דרך היומן ולא נשמרת אצלנו.
               </div>
 
-              <button onClick={() => setUsePassword((p) => !p)} style={{ background: "none", border: "none", color: "#5b52e0", cursor: "pointer", fontSize: 10, padding: "6px 0", marginTop: 4 }}>
+              <button onClick={() => setUsePassword((p) => !p)} style={{ background: "none", border: "none", color: "var(--accent)", cursor: "pointer", fontSize: 10, padding: "6px 0", marginTop: 4 }}>
                 {usePassword ? "− בטל" : "התחברות עם שם משתמש וסיסמה במקום"}
               </button>
 
               {usePassword && (
-                <div style={{ borderTop: "1px dashed #e2e8f0", paddingTop: 10, marginTop: 4 }}>
+                <div style={{ borderTop: "1px dashed var(--border)", paddingTop: 10, marginTop: 4 }}>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
                     <div>
                       <span style={lbl}>שם משתמש</span>
@@ -203,7 +203,7 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
                     </div>
                   </div>
 
-                  <button onClick={() => setAdvanced((a) => !a)} style={{ background: "none", border: "none", color: "#5b52e0", cursor: "pointer", fontSize: 10, padding: "2px 0", marginBottom: 8 }}>
+                  <button onClick={() => setAdvanced((a) => !a)} style={{ background: "none", border: "none", color: "var(--accent)", cursor: "pointer", fontSize: 10, padding: "2px 0", marginBottom: 8 }}>
                     {advanced ? "− השתמש באפליקציה של המערכת" : "+ השתמש במפתחות API משלי (מתקדם)"}
                   </button>
 
@@ -231,7 +231,7 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
               )}
 
               <div style={{ marginTop: 12 }}>
-                <button onClick={() => { setAdding(false); setForm(blankForm()); setUsePassword(false); setMsg(null); }} style={{ background: "none", border: "1px solid #cbd5e1", borderRadius: 8, color: "#475569", cursor: "pointer", fontSize: 11, padding: "7px 14px" }}>
+                <button onClick={() => { setAdding(false); setForm(blankForm()); setUsePassword(false); setMsg(null); }} style={{ background: "none", border: "1px solid var(--border-2)", borderRadius: 8, color: "var(--ink-3)", cursor: "pointer", fontSize: 11, padding: "7px 14px" }}>
                   ביטול
                 </button>
               </div>
@@ -240,7 +240,7 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
         </>
       )}
 
-      {msg && <div style={{ marginTop: 10, fontSize: 11, color: msg.kind === "ok" ? "#16a34a" : "#dc2626", lineHeight: 1.5 }}>{msg.text}</div>}
+      {msg && <div style={{ marginTop: 10, fontSize: 11, color: msg.kind === "ok" ? "var(--good)" : "var(--bad)", lineHeight: 1.5 }}>{msg.text}</div>}
     </div>
   );
 }

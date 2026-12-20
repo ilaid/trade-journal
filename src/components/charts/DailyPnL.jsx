@@ -6,7 +6,7 @@ export default function DailyPnL({ trades, height = 220 }) {
 
   if (!data.length) {
     return (
-      <div style={{ height, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 13 }}>
+      <div style={{ height, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--faint)", fontSize: 13 }}>
         No trades in this period
       </div>
     );
@@ -19,7 +19,7 @@ export default function DailyPnL({ trades, height = 220 }) {
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey="label" tick={{ fill: AXIS, fontSize: 11 }} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={16} />
           <YAxis tick={{ fill: AXIS, fontSize: 11 }} tickLine={false} axisLine={false} width={48} tickFormatter={moneyShort} />
-          <ReferenceLine y={0} stroke="#cbd5e1" />
+          <ReferenceLine y={0} stroke="var(--border-2)" />
           <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(148,163,184,.12)" }} />
           <Bar dataKey="pnl" radius={[4, 4, 0, 0]} maxBarSize={34}>
             {data.map((d, i) => (

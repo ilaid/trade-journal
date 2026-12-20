@@ -9,7 +9,7 @@ export default function EquityCurve({ trades, height = 240 }) {
 
   if (data.length <= 1) {
     return (
-      <div style={{ height, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: 13 }}>
+      <div style={{ height, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--faint)", fontSize: 13 }}>
         No trades yet — your equity curve will grow here
       </div>
     );
@@ -28,8 +28,8 @@ export default function EquityCurve({ trades, height = 240 }) {
           <CartesianGrid stroke={GRID} strokeDasharray="0" vertical={false} />
           <XAxis dataKey="label" tick={{ fill: AXIS, fontSize: 11 }} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={24} />
           <YAxis tick={{ fill: AXIS, fontSize: 11 }} tickLine={false} axisLine={false} width={48} tickFormatter={moneyShort} />
-          <ReferenceLine y={0} stroke="#cbd5e1" />
-          <Tooltip content={<ChartTooltip />} cursor={{ stroke: "#cbd5e1", strokeDasharray: "3 3" }} />
+          <ReferenceLine y={0} stroke="var(--border-2)" />
+          <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border-2)", strokeDasharray: "3 3" }} />
           <Area type="monotone" dataKey="equity" stroke={stroke} strokeWidth={2} fill="url(#eqFill)" dot={false} activeDot={{ r: 4, fill: stroke, stroke: "#fff", strokeWidth: 2 }} />
         </AreaChart>
       </ResponsiveContainer>
