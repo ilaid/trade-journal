@@ -55,3 +55,62 @@ export const listAccounts = (token, env) => call(env, "/account/list", { token }
 export const listFillPairs = (token, env) => call(env, "/fillPair/list", { token });
 export const listFills = (token, env) => call(env, "/fill/list", { token });
 export const contractItem = (token, env, id) => call(env, `/contract/item?id=${id}`, { token });
+
+// ── OAuth (Access Track) ─────────────────────────────────────────────────────
+// The trader logs in on a NinjaTrader-hosted page, so we never see their
+// password. Our own client id/secret authorise every end user.
+// Docs: partner.ninjatrader.com → Setting Up OAuth.
+
+const AUTHORIZE_HOST = (env) => (env === "live" ? "https://trader.tradovate.com" : "https://trader.staging.ninjatrader.dev");
+const TOKEN_URL = (env) =>
+  env === "live" ? "https://live.tradovateapi.com/v1/auth/oauthtoken" : "https://live-api.staging.ninjatrader.dev/v1/auth/oauthtoken";
+
+export function authorizeUrl({ clientId, redirectUri, state, env }) {
+  const q = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: redirectUri, state });
+  return `${AUTHORIZE_HOST(env)}/oauth?${q.toString()}`;
+}
+
+// This endpoint answers 200 even for errors, so the body is what decides.
+async function tokenCall(env, body) {
+  const res = await fetch(TOKEN_URL(env), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  let j;
+  try {
+    j = JSON.parse(text);
+  } catch {
+    throw new Error(`Tradovate oauthtoken ${res.status}: ${text.slice(0, 200)}`);
+  }
+  if (j.error) throw new Error(j.error_description || j.error);
+  if (!j.access_token) throw new Error("No access token returned from Tradovate.");
+
+  const now = Date.now();
+  // Read the lifetimes from the response rather than assuming them.
+  const secs = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
+  return {
+    accessToken: j.access_token,
+    refreshToken: j.refresh_token || null,
+    expiresAt: new Date(now + secs(j.expires_in, 4800) * 1000).toISOString(),
+    refreshExpiresAt: j.refresh_token ? new Date(now + secs(j.refresh_token_expires_in, 93600) * 1000).toISOString() : null,
+  };
+}
+
+export const exchangeCode = ({ code, redirectUri, clientId, clientSecret, env }) =>
+  tokenCall(env, { grant_type: "authorization_code", code, redirect_uri: redirectUri, client_id: clientId, client_secret: clientSecret });
+
+// Each refresh returns a NEW pair — the caller must store the latest one.
+export const refreshOAuth = ({ refreshToken, clientId, clientSecret, env }) =>
+  tokenCall(env, { grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientId, client_secret: clientSecret });
+
+// Who the token belongs to — best effort, used to label the connection and to
+// keep the same login from being connected twice.
+export async function me(token, env) {
+  try {
+    return await call(env, "/auth/me", { token });
+  } catch {
+    return null;
+  }
+}

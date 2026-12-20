@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BP } from "../lib/constants";
-import { connectTradovate, disconnectTradovate, syncTradovate, listConnections } from "../lib/broker";
+import { connectTradovate, disconnectTradovate, syncTradovate, listConnections, startTradovateOAuth } from "../lib/broker";
 
 const blankForm = () => ({ env: "demo", name: "", password: "", label: "", accountId: "", appId: "", cid: "", sec: "" });
 
@@ -14,6 +14,7 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(null); // {kind:'ok'|'err', text}
   const [advanced, setAdvanced] = useState(false);
+  const [usePassword, setUsePassword] = useState(false);
 
   const refresh = async () => {
     setLoading(true);
@@ -25,8 +26,36 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
+  // The OAuth callback sends the browser back here with the outcome in the URL.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const outcome = q.get("tradovate");
+    if (!outcome) return;
+    if (outcome === "connected") setMsg({ kind: "ok", text: "התיק חובר בהצלחה. העסקאות ייובאו אוטומטית." });
+    else setMsg({ kind: "err", text: `החיבור נכשל: ${q.get("reason") || "שגיאה לא ידועה"}` });
+    // Clear it so a refresh doesn't show the same banner again.
+    q.delete("tradovate");
+    q.delete("reason");
+    const rest = q.toString();
+    window.history.replaceState({}, "", window.location.pathname + (rest ? `?${rest}` : ""));
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const accountName = (id) => accounts.find((a) => String(a.id) === String(id))?.name || "";
+
+  const oauth = async () => {
+    setBusy("oauth");
+    setMsg(null);
+    try {
+      const { url } = await startTradovateOAuth({ env: form.env, accountId: form.accountId || null, label: form.label });
+      window.location.href = url;
+    } catch (e) {
+      setMsg({ kind: "err", text: String(e.message || e) });
+      setBusy("");
+    }
+  };
 
   const connect = async () => {
     setBusy("connect");
@@ -79,7 +108,7 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
     <div className="sc" dir="rtl" style={{ maxWidth: 460, marginBottom: 10 }}>
       <div style={{ fontSize: 9, color: "#64748b", marginBottom: 4, textTransform: "uppercase" }}>🔗 ברוקר · Tradovate</div>
       <div style={{ fontSize: 11, color: "#64748b", marginBottom: 14, lineHeight: 1.5 }}>
-        לכל תיק פרופ יש שם משתמש משלו ב-Tradovate — חבר כל אחד בנפרד ובחר לאיזה תיק ביומן הוא מזין. העסקאות הסגורות ייובאו אוטומטית עם כניסה, יציאה, חוזים ורווח אמיתיים.
+        לכל תיק פרופ יש התחברות משלו ב-Tradovate — חבר כל אחד בנפרד ובחר לאיזה תיק ביומן הוא מזין. העסקאות הסגורות ייובאו אוטומטית עם כניסה, יציאה, חוזים ורווח אמיתיים.
       </div>
 
       {loading ? (
@@ -90,10 +119,11 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
             const ok = c.status === "connected";
             return (
               <div key={c.id} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 12px", marginBottom: 8, background: "#f8fafc" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
                   <div style={{ width: 8, height: 8, borderRadius: "50%", background: ok ? "#16a34a" : "#dc2626", flexShrink: 0 }} />
                   <span style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>{c.label || "(ללא שם)"}</span>
                   <span style={{ fontSize: 9, color: "#64748b", border: "1px solid #cbd5e1", borderRadius: 5, padding: "1px 5px" }}>{c.env === "live" ? "Live" : "Demo"}</span>
+                  {c.auth_type === "oauth" && <span style={{ fontSize: 9, color: "#5b52e0", border: "1px solid #c7d2fe", background: "#eef2ff", borderRadius: 5, padding: "1px 5px" }}>🔐 OAuth</span>}
                 </div>
                 <div style={{ fontSize: 10, color: "#64748b", marginBottom: 8, lineHeight: 1.6 }}>
                   {c.account_id ? `מזין לתיק: ${accountName(c.account_id) || `#${c.account_id}`}` : "לא משויך לתיק — ייכנס לתיק הפעיל"}
@@ -132,15 +162,8 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
                   </button>
                 ))}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
-                <div>
-                  <span style={lbl}>שם משתמש</span>
-                  <input className="inp" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Tradovate login" />
-                </div>
-                <div>
-                  <span style={lbl}>סיסמה</span>
-                  <input className="inp" type="password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="••••••••" />
-                </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
                 <div>
                   <span style={lbl}>כינוי לחיבור</span>
                   <input className="inp" value={form.label} onChange={(e) => set("label", e.target.value)} placeholder="למשל: Lucid 50K" />
@@ -156,37 +179,61 @@ export default function BrokerConnectCard({ userId, accounts = [] }) {
                 </div>
               </div>
 
-              <button onClick={() => setAdvanced((a) => !a)} style={{ background: "none", border: "none", color: "#5b52e0", cursor: "pointer", fontSize: 10, padding: "2px 0", marginBottom: 8 }}>
-                {advanced ? "− השתמש באפליקציה של המערכת" : "+ השתמש במפתחות API משלי (מתקדם)"}
+              <button onClick={oauth} disabled={!!busy} style={{ ...BP, width: "100%", padding: "10px 16px", fontSize: 12 }}>
+                {busy === "oauth" ? "מעביר ל-Tradovate…" : "🔐 התחבר דרך Tradovate"}
+              </button>
+              <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 6, lineHeight: 1.5 }}>
+                תועבר לעמוד ההתחברות של Tradovate עצמה. הסיסמה שלך לא עוברת דרך היומן ולא נשמרת אצלנו.
+              </div>
+
+              <button onClick={() => setUsePassword((p) => !p)} style={{ background: "none", border: "none", color: "#5b52e0", cursor: "pointer", fontSize: 10, padding: "6px 0", marginTop: 4 }}>
+                {usePassword ? "− בטל" : "התחברות עם שם משתמש וסיסמה במקום"}
               </button>
 
-              {advanced && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
-                  <div>
-                    <span style={lbl}>App ID</span>
-                    <input className="inp" value={form.appId} onChange={(e) => set("appId", e.target.value)} placeholder="e.g. TradeMethod" />
+              {usePassword && (
+                <div style={{ borderTop: "1px dashed #e2e8f0", paddingTop: 10, marginTop: 4 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
+                    <div>
+                      <span style={lbl}>שם משתמש</span>
+                      <input className="inp" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Tradovate login" />
+                    </div>
+                    <div>
+                      <span style={lbl}>סיסמה</span>
+                      <input className="inp" type="password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="••••••••" />
+                    </div>
                   </div>
-                  <div>
-                    <span style={lbl}>CID</span>
-                    <input className="inp" value={form.cid} onChange={(e) => set("cid", e.target.value)} placeholder="numeric" />
-                  </div>
-                  <div style={{ gridColumn: "1 / -1" }}>
-                    <span style={lbl}>API Secret (sec)</span>
-                    <input className="inp" value={form.sec} onChange={(e) => set("sec", e.target.value)} placeholder="from Tradovate API Access" />
-                  </div>
+
+                  <button onClick={() => setAdvanced((a) => !a)} style={{ background: "none", border: "none", color: "#5b52e0", cursor: "pointer", fontSize: 10, padding: "2px 0", marginBottom: 8 }}>
+                    {advanced ? "− השתמש באפליקציה של המערכת" : "+ השתמש במפתחות API משלי (מתקדם)"}
+                  </button>
+
+                  {advanced && (
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
+                      <div>
+                        <span style={lbl}>App ID</span>
+                        <input className="inp" value={form.appId} onChange={(e) => set("appId", e.target.value)} placeholder="e.g. TradeMethod" />
+                      </div>
+                      <div>
+                        <span style={lbl}>CID</span>
+                        <input className="inp" value={form.cid} onChange={(e) => set("cid", e.target.value)} placeholder="numeric" />
+                      </div>
+                      <div style={{ gridColumn: "1 / -1" }}>
+                        <span style={lbl}>API Secret (sec)</span>
+                        <input className="inp" value={form.sec} onChange={(e) => set("sec", e.target.value)} placeholder="from Tradovate API Access" />
+                      </div>
+                    </div>
+                  )}
+
+                  <button onClick={connect} disabled={!!busy} style={{ ...BP, padding: "7px 16px", fontSize: 11 }}>
+                    {busy === "connect" ? "מתחבר…" : "חבר ובדוק"}
+                  </button>
                 </div>
               )}
 
-              <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={connect} disabled={!!busy} style={{ ...BP, padding: "7px 16px", fontSize: 11 }}>
-                  {busy === "connect" ? "מתחבר…" : "חבר ובדוק"}
-                </button>
-                <button onClick={() => { setAdding(false); setForm(blankForm()); setMsg(null); }} style={{ background: "none", border: "1px solid #cbd5e1", borderRadius: 8, color: "#475569", cursor: "pointer", fontSize: 11, padding: "7px 14px" }}>
+              <div style={{ marginTop: 12 }}>
+                <button onClick={() => { setAdding(false); setForm(blankForm()); setUsePassword(false); setMsg(null); }} style={{ background: "none", border: "1px solid #cbd5e1", borderRadius: 8, color: "#475569", cursor: "pointer", fontSize: 11, padding: "7px 14px" }}>
                   ביטול
                 </button>
-              </div>
-              <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 10, lineHeight: 1.5 }}>
-                בדרך כלל צריך רק שם משתמש וסיסמה — אפליקציית ה-API מוגדרת בשרת. הזן App ID / CID / Secret משלך רק אם יש לך (Tradovate ← Application Settings ← API Access).
               </div>
             </div>
           )}

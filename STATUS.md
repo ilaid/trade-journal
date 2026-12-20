@@ -96,7 +96,12 @@
   - 8ב.6.2 [x] תזמון אוטומטי דרך Supabase pg_cron (`sql/0007`) — כי Vercel חינמי מריץ cron רק פעם ביום.
   - 8ב.6.3 ⚠️ דורש env ב-Vercel: `SUPABASE_SERVICE_ROLE_KEY` + `SYNC_SECRET`; ולחשבון Tradovate צריכה להיות "גישת API".
   - 8ב.6.4 [ ] בדיקה חיה — ממתין לחשבון ממומן; בינתיים דרך Tradovate Demo או mock.
-- **8ב.7** [ ] מחברים נוספים (NinjaTrader add-on מקומי, OAuth ל-Tradovate) — בהמשך.
+- **8ב.7** [x] **חיבור לכל תיק בנפרד** (`sql/0012`) — סוחר פרופ מקבל התחברות נפרדת לכל תיק שהחברה מנפיקה, ולכן `broker_connections` עבר מ-`user_id` כמפתח ראשי ל-`id` משלו, עם `label` ו-`account_id` (לאיזה תיק ביומן העסקאות נכנסות). אינדקס ייחודי על `(user_id, broker, env, creds->>'name')` מונע חיבור כפול של אותה התחברות.
+- **8ב.8** [x] **OAuth ל-Tradovate** (`sql/0013`) — הסוחר מתחבר בעמוד המתארח אצל NinjaTrader והיומן לא רואה את סיסמתו. `api/tradovate/oauth/start.js` + `callback.js`, טבלת `oauth_states` חד-פעמית (CSRF + נשיאת הזהות דרך ההפניה), ורענון טוקנים ב-`sync.js`.
+  - 8ב.8.1 ⚠️ דורש env ב-Vercel: `TRADOVATE_OAUTH_CLIENT_ID` + `TRADOVATE_OAUTH_CLIENT_SECRET`, ו-Redirect URI רשום: `https://trademethod.vercel.app/api/tradovate/oauth/callback`.
+  - 8ב.8.2 ⚠️ refresh token תקף 26 שעות בלבד — בלי סנכרון יומי לפחות, המשתמש נדרש לאשר מחדש.
+  - 8ב.8.3 [ ] בדיקה חיה — ממתין למפתחות אפליקציה מ-Tradovate.
+- **8ב.9** ⚠️ **ה-pg_cron הצביע לכתובת מתה** (`trade-method.vercel.app`, 404) מאז שהדומיין השתנה — תוקן ל-`trademethod.vercel.app`. כעת הוא מגיע ליעד אך מקבל `401` כי `SYNC_SECRET` ב-Vercel לא תואם לערך שבקרון.
 
 ## 8ג. אזור בק-טסט (Backtest)
 
@@ -138,3 +143,4 @@
 - **סבב 10 — ייבוא אוטומטי (TradingView):** Webhook endpoint (`api/ingest.js`) + כרטיס Auto-Import ב-Settings — קישור אישי חד-פעמי, וכל עסקה שהאסטרטגיה מפעילה ב-TradingView נכנסת ליומן אוטומטית. נשאר: המשתמש מוסיף `SUPABASE_SERVICE_ROLE_KEY` ב-Vercel ומדביק את הקישור+JSON ב-alert.
 - **סבב 12 — אזור בק-טסט:** תיקיות בק-טסט (`sql/0008`) עם לוח שנה + סיכום P&L לכל תיקייה, ניתוב יבוא TradingView לתיקייה "פעילה" (ולא ליומן החי), ותמונה לעסקה בלחיצה על תאריך ב-`DayPopup`. הצינור המשותף (`importTrade`) מקבל `backtestFolderId`.
 - **סבב 11 — מחבר Tradovate אמיתי:** ריפקטור לצינור כתיבה משותף (`api/_lib/trade.js`) + מחבר Tradovate מלא (טבלה, עוזר REST, connect/sync, כרטיס Settings, pg_cron). מושך עסקאות סגורות (fillPairs) עם P&L אמיתי ומכניס ליומן, עם מניעת כפילויות. TradingView נשאר למסלול הבק-טסט. בדיקה חיה ממתינה לחשבון ממומן (בינתיים Demo/mock). דחיפה ל-`main` חסומה במדיניות הארגון (GitHub App לא מחובר) — הפריסה ממתינה לאישור push ישיר או חיבור ה-App.
+- **סבב 13 — חיבור לכל תיק + OAuth:** תוקן חסם שבו אפשר היה לחבר ברוקר אחד בלבד לכל משתמש (`user_id` היה המפתח הראשי) — כעת כל תיק פרופ מקבל חיבור משלו המוזן לתיק הנכון ביומן. נוספה זרימת OAuth מלאה מול Tradovate כך שהסיסמה של הסוחר לא עוברת דרך היומן. בנוסף: ה-pg_cron שרץ כל דקה הצביע מאז שינוי הדומיין לכתובת 404 — תוקן. נותר: מפתחות אפליקציה מ-Tradovate, והתאמת `SYNC_SECRET` ב-Vercel.

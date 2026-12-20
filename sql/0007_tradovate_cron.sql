@@ -19,7 +19,7 @@ end$$;
 
 select cron.schedule('tradovate-sync', '* * * * *', $cron$
   select net.http_post(
-    url     := 'https://trade-method.vercel.app/api/tradovate/sync',
+    url     := 'https://trademethod.vercel.app/api/tradovate/sync',
     headers := jsonb_build_object(
                  'Content-Type', 'application/json',
                  'x-sync-secret', 'REPLACE_WITH_SYNC_SECRET'
