@@ -8,13 +8,36 @@
 // external_id, so the unique index blocks duplicates even if the cursor lags.
 import { supaAdmin, importTrade, activeAccountId } from "../_lib/trade.js";
 import { userFromRequest } from "../_lib/auth.js";
-import { accessToken, renew, listFillPairs, listFills, contractItem } from "../_lib/tradovate.js";
+import { accessToken, renew, refreshOAuth, listFillPairs, listFills, contractItem } from "../_lib/tradovate.js";
 
 async function validToken(supa, conn) {
   const soon = Date.now() + 60_000;
   const stillValid = conn.access_token && conn.token_expires_at && new Date(conn.token_expires_at).getTime() > soon;
   if (stillValid) return conn.access_token;
-  // Try a cheap renew first, else full re-auth with stored credentials.
+
+  // OAuth connections hold no password, so the refresh token is the only way
+  // back in. It lasts 26 hours — once it lapses the trader has to authorise
+  // again, which is why a connection is refreshed at least daily.
+  if (conn.auth_type === "oauth") {
+    if (!conn.refresh_token) throw new Error("Connection needs to be authorised again.");
+    if (conn.refresh_expires_at && new Date(conn.refresh_expires_at).getTime() < Date.now()) {
+      throw new Error("Authorisation expired — reconnect this account.");
+    }
+    const r = await refreshOAuth({
+      refreshToken: conn.refresh_token,
+      clientId: process.env.TRADOVATE_OAUTH_CLIENT_ID,
+      clientSecret: process.env.TRADOVATE_OAUTH_CLIENT_SECRET,
+      env: conn.env,
+    });
+    // Each refresh issues a new pair; keeping the old one would lock us out.
+    await supa
+      .from("broker_connections")
+      .update({ access_token: r.accessToken, token_expires_at: r.expiresAt, refresh_token: r.refreshToken, refresh_expires_at: r.refreshExpiresAt })
+      .eq("id", conn.id);
+    return r.accessToken;
+  }
+
+  // Password connections: try a cheap renew first, else full re-auth.
   try {
     const r = conn.access_token ? await renew(conn.access_token, conn.env) : await accessToken(conn.creds, conn.env);
     const tok = r.accessToken;
@@ -97,14 +120,19 @@ async function syncOne(supa, conn) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
+  // A scheduled run arrives as a GET from Vercel Cron (or any caller holding
+  // SYNC_SECRET); everything else must be a signed-in POST.
+  const scheduled =
+    (process.env.SYNC_SECRET && req.headers["x-sync-secret"] === process.env.SYNC_SECRET) ||
+    (process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`);
+
+  if (req.method !== "POST" && !scheduled) return res.status(405).json({ error: "Use POST" });
 
   const supa = supaAdmin();
   if (!supa) return res.status(500).json({ error: "Server not configured: add SUPABASE_SERVICE_ROLE_KEY in Vercel env vars." });
 
   let conns = [];
-  const secret = req.headers["x-sync-secret"];
-  if (process.env.SYNC_SECRET && secret === process.env.SYNC_SECRET) {
+  if (scheduled) {
     const { data } = await supa.from("broker_connections").select("*").eq("status", "connected");
     conns = data || [];
   } else {
