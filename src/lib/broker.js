@@ -21,15 +21,26 @@ async function authedPost(path, body) {
 }
 
 export const connectTradovate = (fields) => authedPost("/api/tradovate/connect", { action: "connect", ...fields });
-export const disconnectTradovate = () => authedPost("/api/tradovate/connect", { action: "disconnect" });
-export const syncTradovate = () => authedPost("/api/tradovate/sync", {});
+export const disconnectTradovate = (connectionId) => authedPost("/api/tradovate/connect", { action: "disconnect", connectionId });
+// No id → sync every connection the user has (used by the on-load auto-sync).
+export const syncTradovate = (connectionId) => authedPost("/api/tradovate/sync", connectionId ? { connectionId } : {});
 
-// Current connection status for the Settings card (safe columns only).
-export async function getBrokerStatus(userId) {
+// Every connection the user has, newest last (safe columns only — never creds).
+export async function listConnections(userId) {
   try {
-    const { data } = await sb.from("broker_connections").select("broker, env, status, last_sync_at, last_error").eq("user_id", userId).single();
-    return data || null;
+    const { data } = await sb
+      .from("broker_connections")
+      .select("id, broker, env, label, account_id, status, last_sync_at, last_error")
+      .eq("user_id", userId)
+      .order("id", { ascending: true });
+    return data || [];
   } catch {
-    return null;
+    return [];
   }
+}
+
+// Kept for callers that only care whether *any* connection is live.
+export async function getBrokerStatus(userId) {
+  const list = await listConnections(userId);
+  return list.find((c) => c.status === "connected") || list[0] || null;
 }

@@ -1,7 +1,12 @@
-// Connect (or disconnect) a user's Tradovate account.
+// Connect (or disconnect) a Tradovate account.
+//
+// A prop trader holds a SEPARATE Tradovate login for every account the firm
+// issues, so a user may have many connections at once — each one feeding the
+// journal account (תיק) it is linked to.
 //
 // POST /api/tradovate/connect   (Authorization: Bearer <supabase access token>)
-//   body: { action?: "connect"|"disconnect", env, name, password, appId, cid, sec }
+//   connect:    { action?: "connect", env, name, password, accountId?, label?, appId?, cid?, sec? }
+//   disconnect: { action: "disconnect", connectionId }
 // On connect we validate the credentials by fetching an access token, then store
 // the connection (service role) and return the account list.
 import { supaAdmin } from "../_lib/trade.js";
@@ -28,7 +33,10 @@ export default async function handler(req, res) {
   body = body || {};
 
   if (body.action === "disconnect") {
-    await supa.from("broker_connections").delete().eq("user_id", userId);
+    // Scope the delete by user_id too, so an id from another user is a no-op.
+    const q = supa.from("broker_connections").delete().eq("user_id", userId);
+    if (body.connectionId) await q.eq("id", body.connectionId);
+    else await q; // no id → disconnect everything (legacy callers)
     return res.status(200).json({ ok: true, status: "disconnected" });
   }
 
@@ -52,12 +60,33 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "No API application configured. Either enter App ID / CID / Secret, or set TRADOVATE_APP_ID, TRADOVATE_CID and TRADOVATE_SEC in the server env." });
   }
 
+  const accountId = body.accountId ? Number(body.accountId) : null;
+  const label = (body.label || "").trim() || creds.name;
+
+  // Re-connecting the same login (after a password change, say) updates that
+  // row rather than creating a second one — the unique index enforces this.
+  const { data: existing } = await supa
+    .from("broker_connections")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("broker", "tradovate")
+    .eq("env", env)
+    .eq("creds->>name", creds.name)
+    .maybeSingle();
+
+  const saveFailure = async (message) => {
+    const row = { broker: "tradovate", env, creds, account_id: accountId, label, status: "error", last_error: message, updated_at: new Date().toISOString() };
+    if (existing?.id) await supa.from("broker_connections").update(row).eq("id", existing.id);
+    else await supa.from("broker_connections").insert({ user_id: userId, ...row });
+  };
+
   let tok;
   try {
     tok = await accessToken(creds, env);
   } catch (e) {
-    await supa.from("broker_connections").upsert({ user_id: userId, broker: "tradovate", env, creds, status: "error", last_error: String(e.message || e), updated_at: new Date().toISOString() });
-    return res.status(400).json({ error: String(e.message || e) });
+    const message = String(e.message || e);
+    await saveFailure(message);
+    return res.status(400).json({ error: message });
   }
 
   let accounts = [];
@@ -68,17 +97,26 @@ export default async function handler(req, res) {
     // account listing is best-effort; the connection is still valid
   }
 
-  await supa.from("broker_connections").upsert({
-    user_id: userId,
+  const row = {
     broker: "tradovate",
     env,
     creds,
+    account_id: accountId,
+    label,
     access_token: tok.accessToken,
     token_expires_at: tok.expiresAt,
     status: "connected",
     last_error: null,
     updated_at: new Date().toISOString(),
-  });
+  };
 
-  return res.status(200).json({ ok: true, status: "connected", accounts });
+  let connectionId = existing?.id ?? null;
+  if (connectionId) {
+    await supa.from("broker_connections").update(row).eq("id", connectionId);
+  } else {
+    const { data: ins } = await supa.from("broker_connections").insert({ user_id: userId, ...row }).select("id").single();
+    connectionId = ins?.id ?? null;
+  }
+
+  return res.status(200).json({ ok: true, status: "connected", connectionId, accounts });
 }
