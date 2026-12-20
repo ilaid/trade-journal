@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BP, BS } from "../lib/constants";
-import { parseCsvFile, applyMapping, detectDuplicates, IMPORT_FIELDS } from "../lib/csvImport";
+import { parseCsvFile, applyMapping, detectDuplicates, IMPORT_FIELDS, FILL_FIELDS, FILL_REQUIRED, detectMapping, looksLikeFills, aggregateFills } from "../lib/csvImport";
 import { resolveSymbol } from "../lib/instruments";
 
 export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
@@ -14,6 +14,10 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [parseError, setParseError] = useState("");
+  // A fills export holds one execution per row, so the rows have to be folded
+  // back into round trips before any of them is a trade.
+  const [fillsMode, setFillsMode] = useState(false);
+  const [autoMapped, setAutoMapped] = useState(false);
 
   const instList = useMemo(() => Object.keys(CT || {}), [CT]);
 
@@ -27,8 +31,13 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
         setParseError("Couldn't find any rows in that file.");
         return;
       }
+      const guess = detectMapping(h);
+      const fills = looksLikeFills(h);
       setHeaders(h);
       setRawRows(rows);
+      setMapping(guess);
+      setFillsMode(fills);
+      setAutoMapped(Object.keys(guess).length > 0);
       setStep(2);
     } catch (err) {
       setParseError(err.message || "Failed to parse CSV");
@@ -38,15 +47,20 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
   const setMap = (field, column) => setMapping((m) => ({ ...m, [field]: { column } }));
 
   const goToPreview = () => {
-    const required = IMPORT_FIELDS.filter((f) => f.required);
-    const missing = required.filter((f) => !mapping[f.key]?.column);
+    const required = fillsMode ? FILL_REQUIRED : IMPORT_FIELDS.filter((f) => f.required);
+    const missing = required.filter((f) => !mapping[f.key]?.column && !(fillsMode && f.key === "price" && mapping.entryPrice?.column));
     if (missing.length) {
       setParseError(`Map all required fields: ${missing.map((f) => f.label).join(", ")}`);
       return;
     }
     setParseError("");
     // Micro symbols (MNQ, MES…) map to the parent instrument + its micro contract.
-    const normalized = applyMapping(rawRows, mapping).map((r) => {
+    const rowsOut = fillsMode ? aggregateFills(rawRows, mapping) : applyMapping(rawRows, mapping);
+    if (fillsMode && !rowsOut.length) {
+      setParseError("לא נמצאה אף עסקה סגורה בקובץ. ייתכן שהעמודות לא מופו נכון, או שכל הפוזיציות עדיין פתוחות.");
+      return;
+    }
+    const normalized = rowsOut.map((r) => {
       const hit = resolveSymbol(r.instrument, instList);
       return hit ? { ...r, instrument: hit.instrument, _micro: hit.micro } : { ...r, _errors: [...r._errors, "instrument"] };
     });
@@ -103,9 +117,27 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
 
               {step === 2 && (
                 <>
-                  <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 12, textTransform: "uppercase" }}>Map CSV Columns</div>
+                  <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 10, textTransform: "uppercase" }}>Map CSV Columns</div>
+
+                  <div dir="rtl" style={{ marginBottom: 12, padding: "10px 12px", borderRadius: 10, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+                    {autoMapped && (
+                      <div style={{ fontSize: 11, color: "var(--good)", marginBottom: 8, lineHeight: 1.6 }}>
+                        \u2713 \u05d6\u05d9\u05d4\u05d9\u05ea\u05d9 \u05d0\u05ea \u05d4\u05e2\u05de\u05d5\u05d3\u05d5\u05ea \u05d0\u05d5\u05d8\u05d5\u05de\u05d8\u05d9\u05ea. \u05e2\u05d1\u05d5\u05e8 \u05e2\u05dc\u05d9\u05d4\u05df \u05d5\u05ea\u05e7\u05df \u05d0\u05dd \u05de\u05e9\u05d4\u05d5 \u05dc\u05d0 \u05de\u05d3\u05d5\u05d9\u05e7.
+                      </div>
+                    )}
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 12, color: "var(--ink)" }}>
+                      <input type="checkbox" checked={fillsMode} onChange={(e) => setFillsMode(e.target.checked)} />
+                      \u05d4\u05e7\u05d5\u05d1\u05e5 \u05de\u05db\u05d9\u05dc \u05e4\u05e7\u05d5\u05d3\u05d5\u05ea (fills) \u05d5\u05dc\u05d0 \u05e2\u05e1\u05e7\u05d0\u05d5\u05ea \u05e9\u05dc\u05de\u05d5\u05ea
+                    </label>
+                    <div style={{ fontSize: 10, color: "var(--ink-muted)", marginTop: 6, lineHeight: 1.6 }}>
+                      {fillsMode
+                        ? "\u05d0\u05d0\u05d7\u05d3 \u05d0\u05ea \u05d4\u05e4\u05e7\u05d5\u05d3\u05d5\u05ea \u05dc\u05e2\u05e1\u05e7\u05d0\u05d5\u05ea \u05e9\u05dc\u05de\u05d5\u05ea \u05dc\u05e4\u05d9 FIFO: \u05db\u05e0\u05d9\u05e1\u05d5\u05ea \u05de\u05de\u05d5\u05e6\u05e2\u05d5\u05ea, \u05d5\u05db\u05dc \u05d9\u05e6\u05d9\u05d0\u05d4 \u05d7\u05dc\u05e7\u05d9\u05ea \u05e0\u05e9\u05de\u05e8\u05ea \u05d1\u05e0\u05e4\u05e8\u05d3. \u05e4\u05d5\u05d6\u05d9\u05e6\u05d9\u05d4 \u05e9\u05e0\u05e9\u05d0\u05e8\u05d4 \u05e4\u05ea\u05d5\u05d7\u05d4 \u05d1\u05e1\u05d5\u05e3 \u05d4\u05e7\u05d5\u05d1\u05e5 \u05dc\u05d0 \u05ea\u05d9\u05d5\u05d1\u05d0."
+                        : "\u05db\u05dc \u05e9\u05d5\u05e8\u05d4 \u05d4\u05d9\u05d0 \u05e2\u05e1\u05e7\u05d4 \u05e9\u05dc\u05de\u05d4 \u2014 \u05db\u05e0\u05d9\u05e1\u05d4 \u05d5\u05d9\u05e6\u05d9\u05d0\u05d4 \u05d1\u05d0\u05d5\u05ea\u05d4 \u05e9\u05d5\u05e8\u05d4."}
+                    </div>
+                  </div>
+
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                    {IMPORT_FIELDS.map((f) => (
+                    {(fillsMode ? FILL_FIELDS : IMPORT_FIELDS).map((f) => (
                       <div key={f.key}>
                         <span className="fl">
                           {f.label}

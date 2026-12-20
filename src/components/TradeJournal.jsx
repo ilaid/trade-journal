@@ -390,7 +390,15 @@ export default function TradeJournal({ user, onSignOut }) {
       const contract = pickContract(CT, row.instrument, row._micro);
       if (!contract) continue;
       const spec = contract;
-      const pnl = row.pnl ?? lp(row.entryPrice, row.exitPrice, row.contracts, spec, row.direction) ?? 0;
+      // A fills import arrives already split into partial exits; anything else
+      // is a single round trip. Either way the money is computed here, once.
+      const legs = (row.exits?.length ? row.exits : [{ exitPrice: row.exitPrice, contracts: row.contracts, pnl: row.pnl }]).map((e) => ({
+        id: crypto.randomUUID(),
+        exitPrice: String(e.exitPrice),
+        contracts: String(e.contracts),
+        pnl: e.pnl ?? lp(row.entryPrice, e.exitPrice, e.contracts, spec, row.direction) ?? 0,
+      }));
+      const pnl = legs.reduce((s, e) => s + e.pnl, 0);
       const tradeId = Date.now() + Math.floor(Math.random() * 1000);
       const trade = {
         id: tradeId,
@@ -402,7 +410,7 @@ export default function TradeJournal({ user, onSignOut }) {
         direction: row.direction,
         entryPrice: String(row.entryPrice),
         totalContracts: String(row.contracts),
-        exits: [{ id: crypto.randomUUID(), exitPrice: String(row.exitPrice), contracts: String(row.contracts), pnl }],
+        exits: legs,
         sl: "",
         tp: "",
         rr: null,
