@@ -663,7 +663,7 @@ export default function TradeJournal({ user, onSignOut }) {
 
         {tab === "playbook" && <Playbook userId={user.id} />}
 
-        {tab === "settings" && <Settings trades={journalTrades} user={user} setTrades={setTrades} sb={sb} CT={CT} INST={INST} instrumentMeta={instrumentMeta} userId={user.id} onInstrumentsChanged={(ct, inst, meta) => { setCT(ct); setINST(inst); setInstrumentMeta(meta); }} />}
+        {tab === "settings" && <Settings trades={journalTrades} user={user} setTrades={setTrades} sb={sb} CT={CT} INST={INST} instrumentMeta={instrumentMeta} userId={user.id} accounts={accounts} onInstrumentsChanged={(ct, inst, meta) => { setCT(ct); setINST(inst); setInstrumentMeta(meta); }} />}
       </div>
 
       {dayPopup && (

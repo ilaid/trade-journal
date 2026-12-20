@@ -6,7 +6,7 @@ import AutoImportCard from "../AutoImportCard";
 import BrokerConnectCard from "../BrokerConnectCard";
 import PositionColorsCard from "../PositionColorsCard";
 
-export default function Settings({ trades, user, setTrades, sb, CT, INST, instrumentMeta, userId, onInstrumentsChanged }) {
+export default function Settings({ trades, user, setTrades, sb, CT, INST, instrumentMeta, userId, accounts = [], onInstrumentsChanged }) {
   const [form, setForm] = useState({ symbol: "", label: "", tickSize: "", tickValue: "", color: TCOLORS[0] });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -51,7 +51,7 @@ export default function Settings({ trades, user, setTrades, sb, CT, INST, instru
 
       <AutoImportCard userId={userId} />
 
-      <BrokerConnectCard userId={userId} />
+      <BrokerConnectCard userId={userId} accounts={accounts} />
 
       <PositionColorsCard userId={userId} />
 

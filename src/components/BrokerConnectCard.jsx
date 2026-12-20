@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { BP } from "../lib/constants";
-import { connectTradovate, disconnectTradovate, syncTradovate, getBrokerStatus } from "../lib/broker";
+import { connectTradovate, disconnectTradovate, syncTradovate, listConnections } from "../lib/broker";
 
-const blankForm = () => ({ env: "demo", name: "", password: "", appId: "", cid: "", sec: "" });
+const blankForm = () => ({ env: "demo", name: "", password: "", label: "", accountId: "", appId: "", cid: "", sec: "" });
 
-export default function BrokerConnectCard({ userId }) {
-  const [status, setStatus] = useState(null); // {status, env, last_sync_at, last_error} | null
+// A prop trader gets a new Tradovate login for every account the firm issues,
+// so this card manages a LIST of connections — each one feeding one תיק.
+export default function BrokerConnectCard({ userId, accounts = [] }) {
+  const [conns, setConns] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(blankForm());
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(null); // {kind:'ok'|'err', text}
@@ -14,7 +17,7 @@ export default function BrokerConnectCard({ userId }) {
 
   const refresh = async () => {
     setLoading(true);
-    setStatus(await getBrokerStatus(userId));
+    setConns(await listConnections(userId));
     setLoading(false);
   };
   useEffect(() => {
@@ -23,6 +26,7 @@ export default function BrokerConnectCard({ userId }) {
   }, [userId]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const accountName = (id) => accounts.find((a) => String(a.id) === String(id))?.name || "";
 
   const connect = async () => {
     setBusy("connect");
@@ -30,8 +34,9 @@ export default function BrokerConnectCard({ userId }) {
     try {
       const r = await connectTradovate(form);
       const n = r.accounts?.length || 0;
-      setMsg({ kind: "ok", text: `Connected${n ? ` · ${n} account${n > 1 ? "s" : ""} found` : ""}. Trades will import automatically.` });
+      setMsg({ kind: "ok", text: `החיבור הצליח${n ? ` · נמצאו ${n} חשבונות` : ""}. העסקאות ייובאו אוטומטית.` });
       setForm(blankForm());
+      setAdding(false);
       await refresh();
     } catch (e) {
       setMsg({ kind: "err", text: String(e.message || e) });
@@ -39,15 +44,15 @@ export default function BrokerConnectCard({ userId }) {
     setBusy("");
   };
 
-  const sync = async () => {
-    setBusy("sync");
+  const sync = async (connectionId) => {
+    setBusy(`sync-${connectionId || "all"}`);
     setMsg(null);
     try {
-      const r = await syncTradovate();
+      const r = await syncTradovate(connectionId);
       const imported = (r.results || []).reduce((s, x) => s + (x.imported || 0), 0);
       const err = (r.results || []).find((x) => x.error);
-      if (err) setMsg({ kind: "err", text: err.error });
-      else setMsg({ kind: "ok", text: imported ? `Imported ${imported} new trade${imported > 1 ? "s" : ""}.` : "Up to date — no new closed trades." });
+      if (err) setMsg({ kind: "err", text: `${err.label ? `${err.label}: ` : ""}${err.error}` });
+      else setMsg({ kind: "ok", text: imported ? `יובאו ${imported} עסקאות חדשות.` : "הכול מעודכן — אין עסקאות סגורות חדשות." });
       await refresh();
     } catch (e) {
       setMsg({ kind: "err", text: String(e.message || e) });
@@ -55,11 +60,11 @@ export default function BrokerConnectCard({ userId }) {
     setBusy("");
   };
 
-  const disconnect = async () => {
-    if (!window.confirm("Disconnect Tradovate? Automatic import will stop.")) return;
-    setBusy("disconnect");
+  const disconnect = async (c) => {
+    if (!window.confirm(`לנתק את ${c.label || "החיבור"}? הייבוא האוטומטי שלו ייפסק.`)) return;
+    setBusy(`off-${c.id}`);
     try {
-      await disconnectTradovate();
+      await disconnectTradovate(c.id);
       setMsg(null);
       await refresh();
     } catch (e) {
@@ -68,81 +73,123 @@ export default function BrokerConnectCard({ userId }) {
     setBusy("");
   };
 
-  const connected = status?.status === "connected";
   const lbl = { fontSize: 11, color: "#475569", marginBottom: 4, display: "block" };
 
   return (
-    <div className="sc" style={{ maxWidth: 460, marginBottom: 10 }}>
-      <div style={{ fontSize: 9, color: "#64748b", marginBottom: 4, textTransform: "uppercase" }}>🔗 Broker · Tradovate (real fills)</div>
-      <div style={{ fontSize: 11, color: "#64748b", marginBottom: 14, lineHeight: 1.5 }}>Connect your Tradovate account once. Closed trades import automatically with real entry, exit, contracts and P&amp;L. Needs API Access enabled on the account.</div>
+    <div className="sc" dir="rtl" style={{ maxWidth: 460, marginBottom: 10 }}>
+      <div style={{ fontSize: 9, color: "#64748b", marginBottom: 4, textTransform: "uppercase" }}>🔗 ברוקר · Tradovate</div>
+      <div style={{ fontSize: 11, color: "#64748b", marginBottom: 14, lineHeight: 1.5 }}>
+        לכל תיק פרופ יש שם משתמש משלו ב-Tradovate — חבר כל אחד בנפרד ובחר לאיזה תיק ביומן הוא מזין. העסקאות הסגורות ייובאו אוטומטית עם כניסה, יציאה, חוזים ורווח אמיתיים.
+      </div>
 
       {loading ? (
-        <div style={{ fontSize: 11, color: "#94a3b8" }}>Loading…</div>
-      ) : connected ? (
-        <>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#16a34a" }} />
-            <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 600 }}>Connected · {status.env === "live" ? "Live" : "Demo"}</span>
-          </div>
-          <div style={{ fontSize: 11, color: "#64748b", marginBottom: 12 }}>{status.last_sync_at ? `Last sync: ${new Date(status.last_sync_at).toLocaleString()}` : "Not synced yet."}</div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={sync} disabled={!!busy} style={{ ...BP, padding: "7px 16px", fontSize: 11 }}>
-              {busy === "sync" ? "Syncing…" : "Sync now"}
-            </button>
-            <button onClick={disconnect} disabled={!!busy} style={{ background: "#fee2e2", border: "1px solid #dc2626", borderRadius: 8, color: "#dc2626", cursor: "pointer", fontSize: 11, padding: "7px 14px" }}>
-              Disconnect
-            </button>
-          </div>
-        </>
+        <div style={{ fontSize: 11, color: "#94a3b8" }}>טוען…</div>
       ) : (
         <>
-          <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-            {["demo", "live"].map((e) => (
-              <button key={e} onClick={() => set("env", e)} className="pill" style={form.env === e ? { background: "#5b52e0", color: "#fff", borderColor: "#5b52e0" } : {}}>
-                {e === "demo" ? "Demo" : "Live"}
+          {conns.map((c) => {
+            const ok = c.status === "connected";
+            return (
+              <div key={c.id} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 12px", marginBottom: 8, background: "#f8fafc" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: ok ? "#16a34a" : "#dc2626", flexShrink: 0 }} />
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>{c.label || "(ללא שם)"}</span>
+                  <span style={{ fontSize: 9, color: "#64748b", border: "1px solid #cbd5e1", borderRadius: 5, padding: "1px 5px" }}>{c.env === "live" ? "Live" : "Demo"}</span>
+                </div>
+                <div style={{ fontSize: 10, color: "#64748b", marginBottom: 8, lineHeight: 1.6 }}>
+                  {c.account_id ? `מזין לתיק: ${accountName(c.account_id) || `#${c.account_id}`}` : "לא משויך לתיק — ייכנס לתיק הפעיל"}
+                  <br />
+                  {c.last_sync_at ? `סנכרון אחרון: ${new Date(c.last_sync_at).toLocaleString("he-IL")}` : "טרם סונכרן."}
+                  {c.last_error && <span style={{ color: "#dc2626" }}><br />{c.last_error}</span>}
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button onClick={() => sync(c.id)} disabled={!!busy} style={{ ...BP, padding: "5px 12px", fontSize: 10 }}>
+                    {busy === `sync-${c.id}` ? "מסנכרן…" : "סנכרן"}
+                  </button>
+                  <button onClick={() => disconnect(c)} disabled={!!busy} style={{ background: "#fee2e2", border: "1px solid #dc2626", borderRadius: 8, color: "#dc2626", cursor: "pointer", fontSize: 10, padding: "5px 10px" }}>
+                    נתק
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+
+          {conns.length > 1 && (
+            <button onClick={() => sync()} disabled={!!busy} style={{ ...BP, padding: "6px 14px", fontSize: 10, marginBottom: 10 }}>
+              {busy === "sync-all" ? "מסנכרן הכול…" : "סנכרן את כל התיקים"}
+            </button>
+          )}
+
+          {!adding ? (
+            <button onClick={() => { setAdding(true); setMsg(null); }} style={{ background: "none", border: "1px dashed #94a3b8", borderRadius: 8, color: "#475569", cursor: "pointer", fontSize: 11, padding: "7px 14px", width: "100%" }}>
+              + הוסף תיק מסחר
+            </button>
+          ) : (
+            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 12 }}>
+              <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+                {["demo", "live"].map((e) => (
+                  <button key={e} onClick={() => set("env", e)} className="pill" style={form.env === e ? { background: "#5b52e0", color: "#fff", borderColor: "#5b52e0" } : {}}>
+                    {e === "demo" ? "Demo" : "Live"}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
+                <div>
+                  <span style={lbl}>שם משתמש</span>
+                  <input className="inp" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Tradovate login" />
+                </div>
+                <div>
+                  <span style={lbl}>סיסמה</span>
+                  <input className="inp" type="password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="••••••••" />
+                </div>
+                <div>
+                  <span style={lbl}>כינוי לחיבור</span>
+                  <input className="inp" value={form.label} onChange={(e) => set("label", e.target.value)} placeholder="למשל: Lucid 50K" />
+                </div>
+                <div>
+                  <span style={lbl}>מזין לתיק ביומן</span>
+                  <select className="inp" value={form.accountId} onChange={(e) => set("accountId", e.target.value)}>
+                    <option value="">— התיק הפעיל —</option>
+                    {accounts.map((a) => (
+                      <option key={a.id} value={a.id}>{a.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button onClick={() => setAdvanced((a) => !a)} style={{ background: "none", border: "none", color: "#5b52e0", cursor: "pointer", fontSize: 10, padding: "2px 0", marginBottom: 8 }}>
+                {advanced ? "− השתמש באפליקציה של המערכת" : "+ השתמש במפתחות API משלי (מתקדם)"}
               </button>
-            ))}
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
-            <div>
-              <span style={lbl}>Username</span>
-              <input className="inp" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Tradovate login" />
-            </div>
-            <div>
-              <span style={lbl}>Password</span>
-              <input className="inp" type="password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="••••••••" />
-            </div>
-          </div>
 
-          <button
-            onClick={() => setAdvanced((a) => !a)}
-            style={{ background: "none", border: "none", color: "#5b52e0", cursor: "pointer", fontSize: 10, padding: "2px 0", marginBottom: 8 }}
-          >
-            {advanced ? "− Use the app's API application" : "+ Use my own API application (advanced)"}
-          </button>
+              {advanced && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
+                  <div>
+                    <span style={lbl}>App ID</span>
+                    <input className="inp" value={form.appId} onChange={(e) => set("appId", e.target.value)} placeholder="e.g. TradeMethod" />
+                  </div>
+                  <div>
+                    <span style={lbl}>CID</span>
+                    <input className="inp" value={form.cid} onChange={(e) => set("cid", e.target.value)} placeholder="numeric" />
+                  </div>
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <span style={lbl}>API Secret (sec)</span>
+                    <input className="inp" value={form.sec} onChange={(e) => set("sec", e.target.value)} placeholder="from Tradovate API Access" />
+                  </div>
+                </div>
+              )}
 
-          {advanced && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
-              <div>
-                <span style={lbl}>App ID</span>
-                <input className="inp" value={form.appId} onChange={(e) => set("appId", e.target.value)} placeholder="e.g. TradeMethod" />
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={connect} disabled={!!busy} style={{ ...BP, padding: "7px 16px", fontSize: 11 }}>
+                  {busy === "connect" ? "מתחבר…" : "חבר ובדוק"}
+                </button>
+                <button onClick={() => { setAdding(false); setForm(blankForm()); setMsg(null); }} style={{ background: "none", border: "1px solid #cbd5e1", borderRadius: 8, color: "#475569", cursor: "pointer", fontSize: 11, padding: "7px 14px" }}>
+                  ביטול
+                </button>
               </div>
-              <div>
-                <span style={lbl}>CID</span>
-                <input className="inp" value={form.cid} onChange={(e) => set("cid", e.target.value)} placeholder="numeric" />
-              </div>
-              <div style={{ gridColumn: "1 / -1" }}>
-                <span style={lbl}>API Secret (sec)</span>
-                <input className="inp" value={form.sec} onChange={(e) => set("sec", e.target.value)} placeholder="from Tradovate API Access" />
+              <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 10, lineHeight: 1.5 }}>
+                בדרך כלל צריך רק שם משתמש וסיסמה — אפליקציית ה-API מוגדרת בשרת. הזן App ID / CID / Secret משלך רק אם יש לך (Tradovate ← Application Settings ← API Access).
               </div>
             </div>
           )}
-          <button onClick={connect} disabled={!!busy} style={{ ...BP, padding: "7px 16px", fontSize: 11 }}>
-            {busy === "connect" ? "Connecting…" : "Connect & Test"}
-          </button>
-          <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 10, lineHeight: 1.5 }}>
-            Normally you only need your Tradovate username and password — the API application is configured on the server. Enter your own App ID / CID / Secret only if you have them (Tradovate → Application Settings → API Access).
-          </div>
         </>
       )}
 

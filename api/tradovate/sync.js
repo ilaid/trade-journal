@@ -18,11 +18,11 @@ async function validToken(supa, conn) {
   try {
     const r = conn.access_token ? await renew(conn.access_token, conn.env) : await accessToken(conn.creds, conn.env);
     const tok = r.accessToken;
-    await supa.from("broker_connections").update({ access_token: tok, token_expires_at: r.expiresAt }).eq("user_id", conn.user_id);
+    await supa.from("broker_connections").update({ access_token: tok, token_expires_at: r.expiresAt }).eq("id", conn.id);
     return tok;
   } catch {
     const t = await accessToken(conn.creds, conn.env);
-    await supa.from("broker_connections").update({ access_token: t.accessToken, token_expires_at: t.expiresAt }).eq("user_id", conn.user_id);
+    await supa.from("broker_connections").update({ access_token: t.accessToken, token_expires_at: t.expiresAt }).eq("id", conn.id);
     return t.accessToken;
   }
 }
@@ -33,16 +33,16 @@ async function syncOne(supa, conn) {
   try {
     token = await validToken(supa, conn);
   } catch (e) {
-    await supa.from("broker_connections").update({ status: "error", last_error: String(e.message || e) }).eq("user_id", conn.user_id);
-    return { user: conn.user_id, error: String(e.message || e) };
+    await supa.from("broker_connections").update({ status: "error", last_error: String(e.message || e) }).eq("id", conn.id);
+    return { connectionId: conn.id, label: conn.label, error: String(e.message || e) };
   }
 
   let pairs, fills;
   try {
     [pairs, fills] = await Promise.all([listFillPairs(token, env), listFills(token, env)]);
   } catch (e) {
-    await supa.from("broker_connections").update({ status: "error", last_error: String(e.message || e) }).eq("user_id", conn.user_id);
-    return { user: conn.user_id, error: String(e.message || e) };
+    await supa.from("broker_connections").update({ status: "error", last_error: String(e.message || e) }).eq("id", conn.id);
+    return { connectionId: conn.id, label: conn.label, error: String(e.message || e) };
   }
 
   const fillById = new Map((fills || []).map((f) => [f.id, f]));
@@ -61,7 +61,7 @@ async function syncOne(supa, conn) {
     return name;
   };
 
-  const accountId = await activeAccountId(supa, conn.user_id);
+  const accountId = conn.account_id ?? (await activeAccountId(supa, conn.user_id));
   const fresh = (pairs || []).filter((p) => Number(p.id) > lastId).sort((a, b) => a.id - b.id);
   let imported = 0;
   let maxId = lastId;
@@ -92,8 +92,8 @@ async function syncOne(supa, conn) {
     }
   }
 
-  await supa.from("broker_connections").update({ cursor: { lastFillPairId: maxId }, status: "connected", last_error: null, last_sync_at: new Date().toISOString() }).eq("user_id", conn.user_id);
-  return { user: conn.user_id, imported };
+  await supa.from("broker_connections").update({ cursor: { lastFillPairId: maxId }, status: "connected", last_error: null, last_sync_at: new Date().toISOString() }).eq("id", conn.id);
+  return { connectionId: conn.id, label: conn.label, imported };
 }
 
 export default async function handler(req, res) {
@@ -110,7 +110,17 @@ export default async function handler(req, res) {
   } else {
     const userId = await userFromRequest(req);
     if (!userId) return res.status(401).json({ error: "Not authenticated" });
-    const { data } = await supa.from("broker_connections").select("*").eq("user_id", userId);
+    let body = req.body;
+    if (typeof body === "string") {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        body = {};
+      }
+    }
+    let q = supa.from("broker_connections").select("*").eq("user_id", userId);
+    if (body?.connectionId) q = q.eq("id", body.connectionId);
+    const { data } = await q;
     conns = data || [];
   }
 
