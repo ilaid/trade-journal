@@ -25,7 +25,7 @@ export default function Calendar({ calYear, calMonth, navMonth, goToday, isCurMo
           </button>
         </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4, marginBottom: 6 }}>
+      <div className="keep-cols" style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4, marginBottom: 6 }}>
         {DAYS.map((d) => (
           <div key={d} style={{ textAlign: "center", fontSize: 10, color: "#94a3b8", padding: "4px 0", fontWeight: 600 }}>
             {d}
@@ -33,7 +33,7 @@ export default function Calendar({ calYear, calMonth, navMonth, goToday, isCurMo
         ))}
       </div>
       {Array.from({ length: calDays.length / 7 }, (_, row) => (
-        <div key={row} style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4, marginBottom: 4 }}>
+        <div key={row} className="keep-cols" style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4, marginBottom: 4 }}>
           {calDays.slice(row * 7, (row + 1) * 7).map((c, i) =>
             c === null ? (
               <div key={i} style={{ minHeight: 66 }} />

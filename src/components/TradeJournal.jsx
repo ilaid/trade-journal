@@ -543,13 +543,13 @@ export default function TradeJournal({ user, onSignOut }) {
   return (
     <div style={{ minHeight: "100vh", background: "#e7e9f1", fontFamily: "'Inter',system-ui,sans-serif", color: "#334155" }}>
       {/* TOP BAR */}
-      <div style={{ borderBottom: "1px solid #f1f5f9", padding: "13px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, background: "#e7e9f1", zIndex: 10 }}>
+      <div className="topbar" style={{ borderBottom: "1px solid #f1f5f9", padding: "13px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, background: "#e7e9f1", zIndex: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#5b52e0", boxShadow: "0 0 8px #5b52e0" }} />
           <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>TradeMethod</span>
           {syncing && <span style={{ fontSize: 9, color: "#94a3b8", animation: "pulse 1s infinite" }}>syncing...</span>}
         </div>
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <div className="topbar-actions" style={{ display: "flex", gap: 6, alignItems: "center" }}>
           {journalTrades.length > 0 && (
             <button onClick={() => exportCSV(journalTrades)} style={{ background: "#f1f5f9", border: "1px solid #e2e8f0", borderRadius: 7, color: "#64748b", padding: "7px 11px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
               ↓ CSV
@@ -575,7 +575,7 @@ export default function TradeJournal({ user, onSignOut }) {
       </div>
 
       {/* NAV */}
-      <div style={{ display: "flex", gap: 2, padding: "10px 24px 0", borderBottom: "1px solid #f8fafc", overflowX: "auto" }}>
+      <div className="navbar" style={{ display: "flex", gap: 2, padding: "10px 24px 0", borderBottom: "1px solid #f8fafc", overflowX: "auto" }}>
         {[
           ["dashboard", "📊 Dashboard"],
           ["accounts", "💼 תיקים"],
@@ -592,7 +592,7 @@ export default function TradeJournal({ user, onSignOut }) {
         ))}
       </div>
 
-      <div style={{ padding: "22px 24px", maxWidth: 1100, margin: "0 auto" }}>
+      <div className="wrap" style={{ padding: "22px 24px", maxWidth: 1100, margin: "0 auto" }}>
         {tab === "dashboard" && (
           <AccountStatus
             accounts={accounts}
