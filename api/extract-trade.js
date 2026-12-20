@@ -5,8 +5,10 @@
 //   GROQ_API_KEY   — free, no billing card required (https://console.groq.com/keys)
 //   GEMINI_API_KEY — Google AI Studio (free tier now needs account validation)
 // Optional: GROQ_MODEL, GEMINI_MODEL to override the defaults.
-// The only vision model available on the user's Groq key.
-const GROQ_CANDIDATES = [process.env.GROQ_MODEL, "qwen/qwen3.6-27b"].filter(Boolean);
+// Groq retires model versions without warning, and a name that no longer
+// exists fails exactly like a missing key. Newest first, and the loop below
+// falls through to the next one on a model-shaped error.
+const GROQ_CANDIDATES = [process.env.GROQ_MODEL, "qwen/qwen3.8-27b", "qwen/qwen3.6-27b"].filter(Boolean);
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
 
 const PROMPT = `You are reading a screenshot of a single futures trade, from a broker platform or from a TradingView chart.

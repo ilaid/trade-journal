@@ -8,7 +8,20 @@
 // which in a trading journal is worse than saying nothing.
 import { userFromRequest } from "./_lib/auth.js";
 
-const CANDIDATES = [process.env.GROQ_COACH_MODEL, "llama-3.3-70b-versatile", "llama-3.1-8b-instant"].filter(Boolean);
+// Preferred models, best first. Groq retires models without warning — the
+// Llama pair this list used to name was decommissioned and the coach simply
+// stopped working, with nothing in the journal to say why. When none of these
+// is available any more the handler falls back to whatever chat model the
+// account actually has, so the next retirement does not break it again.
+const CANDIDATES = [process.env.GROQ_COACH_MODEL, "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"].filter(Boolean);
+
+// Groq's model list also carries speech, embedding and safety models, none of
+// which can answer a chat completion.
+const NOT_A_CHAT_MODEL = /whisper|tts|guard|orpheus|embed|rerank|moderation/i;
+
+// An error about the model itself is worth retrying with a different one; a
+// bad key or an exhausted quota will fail identically on every model.
+const isModelProblem = (e) => /exist|access|not found|decommission|deprecat|model/i.test(String(e?.message || ""));
 
 const SYSTEM = `אתה מאמן מסחר ותיק שמדבר עברית. אתה מקבל סטטיסטיקה אמיתית של סוחר פיוצ'רס ומחזיר תובנות.
 
@@ -87,19 +100,40 @@ export default async function handler(req, res) {
   ];
 
   let lastErr;
-  for (const model of CANDIDATES) {
+  const tried = new Set();
+
+  const attempt = async (model) => {
+    if (!model || tried.has(model)) return null;
+    tried.add(model);
     try {
       const out = await groq(model, messages);
       const parsed = parseLoose(out);
       const insights = Array.isArray(parsed?.insights) ? parsed.insights : null;
-      if (insights?.length) return res.status(200).json({ ok: true, model, insights });
+      if (insights?.length) return { model, insights };
       lastErr = new Error("המודל החזיר תשובה שלא ניתן לפענח.");
     } catch (e) {
       lastErr = e;
-      // Only move on when the model itself is the problem; a key or quota
-      // error will fail the same way on every candidate.
-      if (!/exist|access|not found|decommission|deprecat|model/i.test(String(e.message))) break;
+      if (!isModelProblem(e)) throw e; // a key or quota problem: stop trying
     }
+    return null;
+  };
+
+  try {
+    for (const model of CANDIDATES) {
+      const hit = await attempt(model);
+      if (hit) return res.status(200).json({ ok: true, ...hit });
+    }
+
+    // Every preferred model is gone. Rather than tell the trader the coach is
+    // broken, ask the account which models it does have and use one.
+    if (isModelProblem(lastErr)) {
+      for (const model of (await availableModels()).filter((m) => !NOT_A_CHAT_MODEL.test(m)).slice(0, 3)) {
+        const hit = await attempt(model);
+        if (hit) return res.status(200).json({ ok: true, ...hit, fallback: true });
+      }
+    }
+  } catch {
+    // fall through to the error below with lastErr already set
   }
 
   const avail = await availableModels();
