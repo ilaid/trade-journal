@@ -94,7 +94,17 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
         <div style={{ padding: "16px 24px 24px" }}>
           {result !== null ? (
             <div style={{ textAlign: "center", padding: "30px 0" }}>
-              <div style={{ fontSize: 15, color: "var(--good)", fontWeight: 700, marginBottom: 8 }}>✓ Imported {result} trade{result === 1 ? "" : "s"}</div>
+              <div style={{ fontSize: 15, color: result.imported ? "var(--good)" : "var(--bad)", fontWeight: 700, marginBottom: 8 }}>
+                {result.imported ? "✓" : "✗"} Imported {result.imported} trade{result.imported === 1 ? "" : "s"}
+              </div>
+              {/* Rows the database refused are named here rather than left in
+                  the console, where the trader will never look for them. */}
+              {result.failed > 0 && (
+                <div dir="rtl" style={{ fontSize: 12, color: "var(--bad)", lineHeight: 1.7, marginBottom: 10, maxWidth: 420, margin: "0 auto 10px" }}>
+                  {result.failed} שורות נדחו ולא נשמרו.
+                  {result.reason && <div style={{ fontSize: 11, color: "var(--ink-muted)", marginTop: 4, direction: "ltr", textAlign: "left" }}>{result.reason}</div>}
+                </div>
+              )}
               <button style={BP} onClick={onClose}>
                 Done
               </button>
@@ -122,12 +132,12 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
                   <div dir="rtl" style={{ marginBottom: 12, padding: "10px 12px", borderRadius: 10, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                     {autoMapped && (
                       <div style={{ fontSize: 11, color: "var(--good)", marginBottom: 8, lineHeight: 1.6 }}>
-                        \u2713 \u05d6\u05d9\u05d4\u05d9\u05ea\u05d9 \u05d0\u05ea \u05d4\u05e2\u05de\u05d5\u05d3\u05d5\u05ea \u05d0\u05d5\u05d8\u05d5\u05de\u05d8\u05d9\u05ea. \u05e2\u05d1\u05d5\u05e8 \u05e2\u05dc\u05d9\u05d4\u05df \u05d5\u05ea\u05e7\u05df \u05d0\u05dd \u05de\u05e9\u05d4\u05d5 \u05dc\u05d0 \u05de\u05d3\u05d5\u05d9\u05e7.
+                        ✓ זיהיתי את העמודות אוטומטית. עבור עליהן ותקן אם משהו לא מדויק.
                       </div>
                     )}
                     <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 12, color: "var(--ink)" }}>
                       <input type="checkbox" checked={fillsMode} onChange={(e) => setFillsMode(e.target.checked)} />
-                      \u05d4\u05e7\u05d5\u05d1\u05e5 \u05de\u05db\u05d9\u05dc \u05e4\u05e7\u05d5\u05d3\u05d5\u05ea (fills) \u05d5\u05dc\u05d0 \u05e2\u05e1\u05e7\u05d0\u05d5\u05ea \u05e9\u05dc\u05de\u05d5\u05ea
+                      הקובץ מכיל פקודות (fills) ולא עסקאות שלמות
                     </label>
                     <div style={{ fontSize: 10, color: "var(--ink-muted)", marginTop: 6, lineHeight: 1.6 }}>
                       {fillsMode

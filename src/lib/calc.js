@@ -44,6 +44,15 @@ export const f$ = (v) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`;
 // while editing); the DB assigns the real trade_exits.id on save.
 export const be = () => ({ id: crypto.randomUUID(), exitPrice: "", contracts: "", pnl: null });
 
+// How many contracts an exit closed. A single exit with the quantity left
+// blank means the whole position — that is what "I closed the trade" means,
+// and it is the common case. Derived rather than stored, so it keeps tracking
+// the position size while the trader is still typing.
+export const exitQty = (exit, form) =>
+  exit?.contracts !== "" && exit?.contracts != null
+    ? exit.contracts
+    : (form?.exits?.length === 1 ? form.totalContracts : "");
+
 export const avg = (obj) => {
   const vs = Object.values(obj);
   return vs.length ? (vs.reduce((a, b) => a + b, 0) / vs.length).toFixed(2) : "0.00";

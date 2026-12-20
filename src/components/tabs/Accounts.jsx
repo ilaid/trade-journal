@@ -111,6 +111,7 @@ export default function Accounts({ accounts, trades, todayKey, activeId, onSetAc
               onDelete={() => onDelete(a)}
               unassigned={unassigned}
               onAdopt={() => onAdopt(a)}
+              todayKey={todayKey}
             />
           ))}
         </div>
@@ -119,7 +120,8 @@ export default function Accounts({ accounts, trades, todayKey, activeId, onSetAc
   );
 }
 
-function AccountRow({ a, stats, isActive, onSetActive, onEdit, onDelete, unassigned, onAdopt }) {
+function AccountRow({ a, stats, isActive, onSetActive, onEdit, onDelete, unassigned, onAdopt, todayKey }) {
+  const locked = isLocked(a, todayKey);
   const line = (l, v, c) => (
     <div style={{ minWidth: 96 }}>
       <div style={{ fontSize: 9, color: "var(--ink-muted)" }}>{l}</div>
@@ -136,6 +138,16 @@ function AccountRow({ a, stats, isActive, onSetActive, onEdit, onDelete, unassig
             {a.drawdown_type === "static" ? "דראודאון קבוע" : "דראודאון עוקב"}
           </span>
           {isActive && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: "var(--accent-soft)", color: "var(--accent)" }}>פעיל</span>}
+          {/* Which account's rules are locked is worth seeing from the list,
+              not only after opening the form. */}
+          {locked && (
+            <span
+              style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: "var(--accent-soft)", color: "var(--accent)", fontWeight: 700 }}
+              title="אי אפשר להקל חוק עד לתאריך הזה"
+            >
+              🔒 נעול עד {a.rules_locked_until}
+            </span>
+          )}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {!isActive && (
