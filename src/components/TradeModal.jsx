@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { f$ } from "../lib/calc";
 import { DIRS, EMO, MIS, EVENTS, BP, BS } from "../lib/constants";
 import { extractTradeFromImage } from "../lib/vision";
 import { resolveSymbol, pickContract } from "../lib/instruments";
 import ScreenshotUploader from "./ScreenshotUploader";
 import { alpha } from "../lib/color";
+import { tradeViolations } from "../lib/rules";
 
 export default function TradeModal({
   form, set, step, setStep, editId, closing,
   addExit, updateExit, removeExit, contractsOk, usedContracts,
   toggleEvent, toggleTag, toggleMistake,
-  tags, CT, INST, totalPnL_form, onClose, onSave, accounts = [],
+  tags, CT, INST, totalPnL_form, onClose, onSave, accounts = [], journalTrades = [],
 }) {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMsg, setAiMsg] = useState(null); // {kind:'ok'|'err', text}
@@ -352,6 +353,15 @@ export default function TradeModal({
             </>
           )}
 
+          <RuleWarning
+            account={accounts.find((a) => a.id === form.accountId) || null}
+            form={form}
+            pnl={totalPnL_form}
+            editId={editId}
+            journalTrades={journalTrades}
+            CT={CT}
+          />
+
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--surface-3)" }}>
             {step > 1 ? (
               <button className="pill" onClick={() => setStep((s) => s - 1)}>
@@ -372,6 +382,57 @@ export default function TradeModal({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// What this trade would break in the rules the trader set for this account.
+// Shown, never enforced: the journal records decisions, it does not make them.
+function RuleWarning({ account, form, pnl, editId, journalTrades, CT }) {
+  const breaches = useMemo(() => {
+    if (!account) return [];
+    const candidate = {
+      id: editId ?? "__new__",
+      date: form.date,
+      time: form.time,
+      instrument: form.instrument,
+      contractTypeId: form.contractTypeId,
+      totalContracts: form.totalContracts,
+      pnl: Number(pnl) || 0,
+      exits: [],
+    };
+    const out = tradeViolations(account, candidate, CT).map((v) => `${v.label}: ${v.detail}`);
+
+    // The count rules need the rest of the day, and an edit must not count itself twice.
+    const sameDay = (journalTrades || []).filter((t) => t.accountId === account.id && t.date === form.date && t.id !== editId);
+    const n = sameDay.length + 1;
+    if (account.max_trades_day != null && n > Number(account.max_trades_day)) {
+      out.push(`עסקאות ביום: זו תהיה עסקה מספר ${n} מתוך ${account.max_trades_day} מותרות`);
+    }
+    return out;
+  }, [account, form.date, form.time, form.instrument, form.contractTypeId, form.totalContracts, pnl, editId, journalTrades, CT]);
+
+  if (!breaches.length) return null;
+
+  return (
+    <div
+      dir="rtl"
+      style={{
+        marginTop: 16,
+        padding: "10px 12px",
+        borderRadius: 10,
+        background: "var(--bad-soft)",
+        border: "1px solid var(--bad)",
+        fontSize: 11,
+        lineHeight: 1.7,
+        color: "var(--bad)",
+      }}
+    >
+      <b>🛡️ העסקה הזו חורגת מהחוקים שלך:</b>
+      {breaches.map((b) => (
+        <div key={b} style={{ color: "var(--ink-2)" }}>• {b}</div>
+      ))}
+      <div style={{ color: "var(--ink-muted)", marginTop: 4 }}>אפשר לשמור בכל מקרה — החריגה תירשם ביומן ותופיע בדוח המשמעת.</div>
     </div>
   );
 }

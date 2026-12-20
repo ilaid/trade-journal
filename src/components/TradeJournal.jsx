@@ -24,6 +24,7 @@ import InvestingArea from "./tabs/InvestingArea";
 import { syncTradovate } from "../lib/broker";
 import AccountsTab from "./tabs/Accounts";
 import AccountStatus from "./AccountStatus";
+import RuleGuard from "./RuleGuard";
 import { listAccounts, createAccount, updateAccount, deleteAccount, getActiveAccount, setActiveAccount, assignUnassignedTrades } from "../lib/accounts";
 
 const TRADE_SELECT = `
@@ -608,6 +609,16 @@ export default function TradeJournal({ user, onSignOut }) {
           />
         )}
 
+        {tab === "dashboard" && (
+          <RuleGuard
+            account={accounts.find((a) => a.id === activeAccountId) || null}
+            trades={journalTrades}
+            todayKey={todayStr()}
+            CT={CT}
+            onManage={() => setTab("accounts")}
+          />
+        )}
+
         {tab === "accounts" && (
           <AccountsTab
             accounts={accounts}
@@ -619,6 +630,8 @@ export default function TradeJournal({ user, onSignOut }) {
             onUpdate={editAccount}
             onDelete={removeAccount}
             onAdopt={adoptTrades}
+            INST={INST}
+            CT={CT}
           />
         )}
 
@@ -667,7 +680,7 @@ export default function TradeJournal({ user, onSignOut }) {
 
         {tab === "playbook" && <Playbook userId={user.id} />}
 
-        {tab === "coach" && <Coach trades={journalTrades} />}
+        {tab === "coach" && <Coach trades={journalTrades} accounts={accounts} CT={CT} todayKey={todayStr()} />}
 
         {tab === "settings" && <Settings trades={journalTrades} user={user} setTrades={setTrades} sb={sb} CT={CT} INST={INST} instrumentMeta={instrumentMeta} userId={user.id} accounts={accounts} onInstrumentsChanged={(ct, inst, meta) => { setCT(ct); setINST(inst); setInstrumentMeta(meta); }} />}
       </div>
@@ -714,6 +727,7 @@ export default function TradeJournal({ user, onSignOut }) {
           INST={INST}
           totalPnL_form={totalPnL_form}
           accounts={accounts}
+          journalTrades={journalTrades}
           onClose={closeModal}
           onSave={saveTrade}
         />

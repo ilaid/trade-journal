@@ -4,17 +4,49 @@ import { tPnL } from "./calc";
 
 // Trading accounts (prop / personal) and the risk plan attached to each.
 
-const NUM = ["size", "profit_target", "max_drawdown", "daily_loss_limit", "daily_loss_pct", "consistency_pct"];
+const NUM = [
+  "size", "profit_target", "max_drawdown", "daily_loss_limit", "daily_loss_pct", "consistency_pct",
+  // self-imposed rules
+  "risk_per_trade", "weekly_loss_limit", "max_contracts", "max_trades_day", "max_trades_week",
+];
 const TXT = ["name", "firm", "drawdown_type", "status", "notes"];
+const ARR = ["allowed_sizes", "allowed_instruments", "trading_days"];
+const DATE = ["start_date", "rules_locked_until"];
+const TIME = ["session_start", "session_end"];
+
+// An empty allowlist means "no restriction", which is NULL in the database —
+// an empty array there would read as "nothing is allowed".
+const toArr = (v) => (Array.isArray(v) && v.length ? v : null);
 
 function toPayload(a) {
   const out = {};
   for (const k of TXT) if (a[k] !== undefined) out[k] = a[k] === "" ? null : a[k];
   for (const k of NUM) if (a[k] !== undefined) out[k] = a[k] === "" || a[k] == null ? null : Number(a[k]);
-  if (a.start_date !== undefined) out.start_date = a.start_date || null;
+  for (const k of ARR) if (a[k] !== undefined) out[k] = toArr(a[k]);
+  for (const k of DATE) if (a[k] !== undefined) out[k] = a[k] || null;
+  for (const k of TIME) if (a[k] !== undefined) out[k] = a[k] || null;
   if (!out.drawdown_type) out.drawdown_type = "trailing";
   if (!out.status) out.status = "active";
   return out;
+}
+
+// The database refuses to loosen a locked rule. Turn that into something a
+// trader can read, naming the rules they tried to relax.
+const RULE_NAMES = {
+  daily_loss_limit: "הפסד יומי", daily_loss_pct: "הפסד יומי (%)", weekly_loss_limit: "הפסד שבועי",
+  risk_per_trade: "סיכון לעסקה", max_contracts: "כמות חוזים", max_trades_day: "עסקאות ביום",
+  max_trades_week: "עסקאות בשבוע", allowed_sizes: "גודל חוזה", allowed_instruments: "מכשירים מותרים",
+  trading_days: "ימי מסחר", session_start: "תחילת שעות מסחר", session_end: "סוף שעות מסחר",
+  rules_locked_until: "תאריך הנעילה",
+};
+
+function translateLockError(error) {
+  const m = /RULES_LOCKED until (\S+) — cannot loosen: (.+)/.exec(error?.message || "");
+  if (!m) return error;
+  const fields = m[2].split(", ").map((f) => RULE_NAMES[f] || f).join(", ");
+  const e = new Error(`החוקים נעולים עד ${m[1]}. אפשר רק להחמיר, לא להקל. ניסית להקל: ${fields}.`);
+  e.locked = true;
+  return e;
 }
 
 export async function listAccounts(userId) {
@@ -31,7 +63,7 @@ export async function createAccount(userId, a) {
 
 export async function updateAccount(userId, id, a) {
   const { data, error } = await sb.from("accounts").update(toPayload(a)).eq("id", id).eq("user_id", userId).select().single();
-  if (error) throw error;
+  if (error) throw translateLockError(error);
   return data;
 }
 

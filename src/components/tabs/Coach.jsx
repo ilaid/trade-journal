@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { BP } from "../../lib/constants";
 import { f$ } from "../../lib/calc";
 import { askCoach, buildCoachStats } from "../../lib/coach";
+import { disciplineSummary } from "../../lib/rules";
 import { alpha } from "../../lib/color";
 
 const SEV = {
@@ -49,8 +50,9 @@ function Table({ heading, rows, keyLabel, note }) {
   );
 }
 
-export default function Coach({ trades }) {
+export default function Coach({ trades, accounts = [], CT, todayKey }) {
   const stats = useMemo(() => buildCoachStats(trades), [trades]);
+  const discipline = useMemo(() => disciplineSummary(accounts, trades, { CT, todayKey }), [accounts, trades, CT, todayKey]);
   const [insights, setInsights] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -59,7 +61,7 @@ export default function Coach({ trades }) {
     setBusy(true);
     setErr("");
     try {
-      const r = await askCoach(trades);
+      const r = await askCoach(trades, discipline);
       setInsights(r.insights);
     } catch (e) {
       setErr(String(e.message || e));
@@ -91,6 +93,8 @@ export default function Coach({ trades }) {
           {busy ? "מנתח…" : "נתח את המסחר שלי"}
         </button>
       </div>
+
+      <Discipline d={discipline} />
 
       {err && (
         <div style={{ ...card, borderColor: "var(--bad)", background: "var(--bad-soft)" }}>
@@ -168,6 +172,55 @@ export default function Coach({ trades }) {
       <Table heading="לפי מכשיר" keyLabel="מכשיר" rows={stats.byInstrument} />
       <Table heading="לפי כיוון" keyLabel="כיוון" rows={stats.byDirection} />
       <Table heading="לפי סטאפ" keyLabel="סטאפ" note="לפי התגית הראשונה של כל עסקה." rows={stats.bySetup} />
+    </div>
+  );
+}
+
+// How often the trader kept the rules they set for themselves. Separate from
+// profit on purpose: a profitable week of broken rules is still a problem.
+function Discipline({ d }) {
+  if (!d) return null;
+  const tone = d.cleanRate >= 90 ? "var(--good)" : d.cleanRate >= 70 ? "var(--warn)" : "var(--bad)";
+  return (
+    <div style={card}>
+      <div style={title}>🛡️ דוח משמעת</div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: d.byRule.length ? 12 : 0 }}>
+        <div style={{ flex: "1 1 120px" }}>
+          <div style={{ fontSize: 9, color: "var(--faint)", textTransform: "uppercase" }}>עסקאות לפי הכללים</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: tone, direction: "ltr", textAlign: "right" }}>{d.cleanRate}%</div>
+        </div>
+        <div style={{ flex: "1 1 120px" }}>
+          <div style={{ fontSize: 9, color: "var(--faint)", textTransform: "uppercase" }}>עסקאות שחרגו</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: "var(--ink)", direction: "ltr", textAlign: "right" }}>
+            {d.dirtyTrades} / {d.totalTrades}
+          </div>
+        </div>
+      </div>
+
+      {d.byRule.length > 0 && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+          {d.byRule.map((r) => (
+            <span key={r.ruleId} style={{ fontSize: 10, padding: "4px 9px", borderRadius: 6, background: "var(--bad-soft)", color: "var(--bad)", fontWeight: 600 }}>
+              {r.label} · {r.count}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {d.recent.length > 0 && (
+        <div style={{ borderTop: "1px solid var(--surface-3)", paddingTop: 10 }}>
+          <div style={{ fontSize: 9, color: "var(--faint)", marginBottom: 6, textTransform: "uppercase" }}>חריגות אחרונות</div>
+          {d.recent.map((v, i) => (
+            <div key={`${v.tradeId}-${v.ruleId}-${i}`} style={{ fontSize: 11, color: "var(--ink-2)", lineHeight: 1.8 }}>
+              <span style={{ color: "var(--faint)", direction: "ltr", display: "inline-block" }}>{v.date}</span> · <b>{v.label}</b> — {v.detail}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {d.byRule.length === 0 && (
+        <div style={{ fontSize: 11, color: "var(--good)", lineHeight: 1.6 }}>לא נרשמה אף חריגה מהכללים שהגדרת. זה הישג, לא מובן מאליו.</div>
+      )}
     </div>
   );
 }
