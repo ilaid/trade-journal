@@ -215,3 +215,84 @@ select {
     opacity: 0.3;
   }
 }
+
+/* ─── Phones and small tablets ────────────────────────────────────────────
+   The app is laid out with inline styles, so the grid rule below reaches them
+   by matching the serialised style attribute and winning with !important.
+   .keep-cols opts a grid out — the month view has to stay seven days wide. */
+@media (max-width: 760px) {
+  .wrap {
+    padding: 14px 12px !important;
+  }
+  .topbar {
+    padding: 10px 12px !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .topbar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .topbar-actions button {
+    padding: 6px 9px !important;
+    font-size: 10px !important;
+  }
+  .navbar {
+    padding: 8px 10px 0 !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .navbar::-webkit-scrollbar {
+    display: none;
+  }
+  .nt {
+    padding: 8px 11px;
+    white-space: nowrap;
+  }
+
+  [style*="grid-template-columns"]:not(.keep-cols) {
+    grid-template-columns: 1fr !important;
+  }
+  /* Small stat tiles (repeat(N,1fr)) read better two-up than stacked one per
+     row, which turns the dashboard into a very long scroll. Same specificity
+     as the rule above, so this has to come after it to win. */
+  [style*="grid-template-columns: repeat("]:not(.keep-cols) {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .sc {
+    padding: 14px !important;
+    border-radius: 12px;
+  }
+  .tr {
+    padding: 11px 12px;
+  }
+  .day-cell {
+    min-height: 46px;
+    padding: 4px 2px;
+    font-size: 10px;
+  }
+  /* Touch screens have no hover, and the scale just causes jitter. */
+  .day-cell:hover {
+    transform: none;
+  }
+
+  /* Dialogs read better as a sheet than as a shrunken box. */
+  .overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .mbox {
+    max-width: 100%;
+    max-height: 94vh;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+@media (max-width: 420px) {
+  /* The address is the least useful thing competing for the top bar. */
+  .topbar-actions > span {
+    display: none;
+  }
+}
