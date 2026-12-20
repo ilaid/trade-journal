@@ -1,3 +1,5 @@
+import { sb } from "./supabase";
+
 // Shrink an image in the browser (keeps the request small/fast) and send it to
 // the server for trade-field extraction. Returns the extracted fields.
 function fileToResizedDataUrl(file, maxDim = 1600) {
@@ -38,9 +40,13 @@ function savedColors() {
 
 export async function extractTradeFromImage(file) {
   const dataUrl = await fileToResizedDataUrl(file);
+  // The endpoint spends the account's vision-model quota, so it asks who is
+  // calling — same as every other server route here.
+  const { data } = await sb.auth.getSession();
+  const token = data?.session?.access_token;
   const res = await fetch("/api/extract-trade", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ imageBase64: dataUrl, mimeType: "image/jpeg", colors: savedColors() }),
   });
   let json;

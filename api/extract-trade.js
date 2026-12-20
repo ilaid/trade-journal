@@ -9,6 +9,8 @@
 // exists fails exactly like a missing key. Newest first, and the loop below
 // falls through to the next one on a model-shaped error.
 const GROQ_CANDIDATES = [process.env.GROQ_MODEL, "qwen/qwen3.8-27b", "qwen/qwen3.6-27b"].filter(Boolean);
+import { userFromRequest } from "./_lib/auth.js";
+
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
 
 const PROMPT = `You are reading a screenshot of a single futures trade, from a broker platform or from a TradingView chart.
@@ -140,6 +142,12 @@ async function callGemini(base64, mimeType, text) {
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
 
+  // This route spends the account's vision-model quota, so it must not be an
+  // open proxy: without this check anyone who knew the URL could run images
+  // through it at the owner's expense.
+  const userId = await userFromRequest(req);
+  if (!userId) return res.status(401).json({ error: "Not authenticated" });
+
   const hasGithub = !!process.env.GITHUB_MODELS_TOKEN;
   const hasGroq = !!process.env.GROQ_API_KEY;
   const hasGemini = !!process.env.GEMINI_API_KEY;
@@ -165,8 +173,32 @@ export default async function handler(req, res) {
   const colorHint = c && (c.target || c.stop || c.entry) ? `\n\nThis user's TradingView color convention (use it to identify each level): the take-profit/target zone is ${c.target || "?"}, the stop zone is ${c.stop || "?"}, and the entry line is ${c.entry || "?"}.` : "";
   const text = PROMPT + colorHint;
 
+  // Try every provider that has a key, not just the first. Groq retiring a
+  // model used to take the whole feature down while a perfectly good GitHub
+  // Models token sat unused.
+  const providers = [
+    hasGroq && ["Groq", () => callGroq(dataUrl, text)],
+    hasGithub && ["GitHub Models", () => callGithubModels(dataUrl, text)],
+    hasGemini && ["Gemini", () => callGemini(base64, mimeType, text)],
+  ].filter(Boolean);
+
   try {
-    const out = hasGroq ? await callGroq(dataUrl, text) : hasGithub ? await callGithubModels(dataUrl, text) : await callGemini(base64, mimeType, text);
+    let out = null;
+    let lastErr;
+    for (const [name, call] of providers) {
+      try {
+        const reply = await call();
+        if (parseLooseJson(reply)) {
+          out = reply;
+          break;
+        }
+        lastErr = new Error(`${name} returned something that was not JSON`);
+      } catch (e) {
+        lastErr = new Error(`${name}: ${e.message || e}`);
+      }
+    }
+    if (out === null) throw lastErr || new Error("no provider was reachable");
+
     const fields = parseLooseJson(out);
     if (!fields) return res.status(502).json({ error: "Could not read the image", detail: String(out || "(empty reply)").slice(0, 1500) });
     return res.status(200).json({
