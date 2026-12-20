@@ -1,10 +1,10 @@
 import { tPnL } from "../../lib/calc";
 
-export const GOOD = "#16a34a";
-export const BAD = "#dc2626";
-export const ACCENT = "#5b52e0";
-export const GRID = "#e8ecf1";
-export const AXIS = "#94a3b8";
+export const GOOD = "var(--good)";
+export const BAD = "var(--bad)";
+export const ACCENT = "var(--accent)";
+export const GRID = "var(--border)";
+export const AXIS = "var(--faint)";
 
 export const money = (v) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`;
 export const moneyShort = (v) => `${v >= 0 ? "" : "-"}$${Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(1) + "k" : Math.abs(v).toFixed(0)}`;
@@ -75,8 +75,8 @@ export function ChartTooltip({ active, payload, label, valueKey = "value", prefi
   if (!active || !payload || !payload.length) return null;
   const v = payload[0].value;
   return (
-    <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 12px", boxShadow: "0 6px 20px rgba(15,23,42,.12)", fontSize: 12 }}>
-      {label ? <div style={{ color: "#94a3b8", marginBottom: 3, fontVariantNumeric: "tabular-nums" }}>{label}</div> : null}
+    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 12px", boxShadow: "0 6px 20px rgba(15,23,42,.12)", fontSize: 12 }}>
+      {label ? <div style={{ color: "var(--faint)", marginBottom: 3, fontVariantNumeric: "tabular-nums" }}>{label}</div> : null}
       <div style={{ fontWeight: 700, color: v >= 0 ? GOOD : BAD, fontVariantNumeric: "tabular-nums" }}>
         {prefix}
         {money(v)}

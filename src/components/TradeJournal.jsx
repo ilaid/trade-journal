@@ -6,6 +6,7 @@ import { exportCSV } from "../lib/csv";
 import { loadInstruments, pickContract } from "../lib/instruments";
 import { loadSettings, saveSetting } from "../lib/settings";
 import { deleteAllScreenshotsForTrade } from "../lib/screenshots";
+import ThemeToggle from "./ThemeToggle";
 import DayPopup from "./DayPopup";
 import TradeModal from "./TradeModal";
 import TagModal from "./TagModal";
@@ -534,39 +535,40 @@ export default function TradeJournal({ user, onSignOut }) {
 
   if (dbLoading || !form) {
     return (
-      <div style={{ minHeight: "100vh", background: "#e7e9f1", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, fontFamily: "'Inter',system-ui,sans-serif" }}>
-        <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#5b52e0", boxShadow: "0 0 12px #5b52e0", animation: "pulse 1s infinite" }} />
-        <div style={{ fontSize: 11, color: "#94a3b8" }}>Loading your trades...</div>
+      <div style={{ minHeight: "100vh", background: "var(--page)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, fontFamily: "'Inter',system-ui,sans-serif" }}>
+        <div style={{ width: 10, height: 10, borderRadius: "50%", background: "var(--accent)", boxShadow: "0 0 12px var(--accent)", animation: "pulse 1s infinite" }} />
+        <div style={{ fontSize: 11, color: "var(--faint)" }}>Loading your trades...</div>
       </div>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#e7e9f1", fontFamily: "'Inter',system-ui,sans-serif", color: "#334155" }}>
+    <div style={{ minHeight: "100vh", background: "var(--page)", fontFamily: "'Inter',system-ui,sans-serif", color: "var(--ink-2)" }}>
       {/* TOP BAR */}
-      <div className="topbar" style={{ borderBottom: "1px solid #f1f5f9", padding: "13px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, background: "#e7e9f1", zIndex: 10 }}>
+      <div className="topbar" style={{ borderBottom: "1px solid var(--surface-3)", padding: "13px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, background: "var(--page)", zIndex: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#5b52e0", boxShadow: "0 0 8px #5b52e0" }} />
-          <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>TradeMethod</span>
-          {syncing && <span style={{ fontSize: 9, color: "#94a3b8", animation: "pulse 1s infinite" }}>syncing...</span>}
+          <div style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--accent)", boxShadow: "0 0 8px var(--accent)" }} />
+          <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 16, fontWeight: 800, color: "var(--ink)" }}>TradeMethod</span>
+          {syncing && <span style={{ fontSize: 9, color: "var(--faint)", animation: "pulse 1s infinite" }}>syncing...</span>}
         </div>
         <div className="topbar-actions" style={{ display: "flex", gap: 6, alignItems: "center" }}>
           {journalTrades.length > 0 && (
-            <button onClick={() => exportCSV(journalTrades)} style={{ background: "#f1f5f9", border: "1px solid #e2e8f0", borderRadius: 7, color: "#64748b", padding: "7px 11px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
+            <button onClick={() => exportCSV(journalTrades)} style={{ background: "var(--surface-3)", border: "1px solid var(--border)", borderRadius: 7, color: "var(--ink-muted)", padding: "7px 11px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
               ↓ CSV
             </button>
           )}
-          <button onClick={() => setModal("import")} style={{ background: "#f1f5f9", border: "1px solid #e2e8f0", borderRadius: 7, color: "#64748b", padding: "7px 11px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
+          <button onClick={() => setModal("import")} style={{ background: "var(--surface-3)", border: "1px solid var(--border)", borderRadius: 7, color: "var(--ink-muted)", padding: "7px 11px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
             ↑ Import
           </button>
-          <span style={{ fontSize: 10, color: "#94a3b8", maxWidth: 120, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.email}</span>
-          <button onClick={onSignOut} style={{ background: "none", border: "1px solid #e2e8f0", borderRadius: 7, color: "#64748b", padding: "6px 12px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
+          <span style={{ fontSize: 10, color: "var(--faint)", maxWidth: 120, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.email}</span>
+          <ThemeToggle />
+          <button onClick={onSignOut} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 7, color: "var(--ink-muted)", padding: "6px 12px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
             Sign out
           </button>
-          <button onClick={() => setBacktestOpen(true)} title="Backtest area" style={{ background: "linear-gradient(135deg,#ede9fe,#ddd6fe)", border: "1px solid #7c3aed", borderRadius: 8, color: "#7c3aed", padding: "7px 12px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
+          <button onClick={() => setBacktestOpen(true)} title="Backtest area" style={{ background: "var(--accent-soft)", border: "1px solid var(--accent-2)", borderRadius: 8, color: "var(--accent-2)", padding: "7px 12px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
             ⏪ Backtest
           </button>
-          <button onClick={() => setInvestOpen(true)} title="Investing / swing portfolio" style={{ background: "linear-gradient(135deg,#dcfce7,#bbf7d0)", border: "1px solid #16a34a", borderRadius: 8, color: "#15803d", padding: "7px 12px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
+          <button onClick={() => setInvestOpen(true)} title="Investing / swing portfolio" style={{ background: "var(--good-soft)", border: "1px solid var(--good)", borderRadius: 8, color: "var(--good)", padding: "7px 12px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}>
             📈 השקעות
           </button>
           <button onClick={openAdd} style={{ ...BP, padding: "7px 14px", fontSize: 11 }}>
@@ -576,7 +578,7 @@ export default function TradeJournal({ user, onSignOut }) {
       </div>
 
       {/* NAV */}
-      <div className="navbar" style={{ display: "flex", gap: 2, padding: "10px 24px 0", borderBottom: "1px solid #f8fafc", overflowX: "auto" }}>
+      <div className="navbar" style={{ display: "flex", gap: 2, padding: "10px 24px 0", borderBottom: "1px solid var(--surface-2)", overflowX: "auto" }}>
         {[
           ["dashboard", "📊 Dashboard"],
           ["accounts", "💼 תיקים"],

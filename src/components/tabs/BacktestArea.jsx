@@ -123,26 +123,26 @@ export default function BacktestArea({ userId, trades, tags, instrumentMeta, day
   return (
     <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="mbox" style={{ maxWidth: 900, width: "94%", maxHeight: "92vh", overflowY: "auto" }}>
-        <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #f1f5f9" }}>
+        <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--surface-3)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {openFolder && (
               <button onClick={() => setOpenId(null)} className="pill">
                 ‹ Folders
               </button>
             )}
-            <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 18, fontWeight: 800, color: "#0f172a" }}>{openFolder ? `⏪ ${openFolder.name}` : "⏪ Backtest"}</span>
+            <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 18, fontWeight: 800, color: "var(--ink)" }}>{openFolder ? `⏪ ${openFolder.name}` : "⏪ Backtest"}</span>
           </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 24, padding: "4px 8px" }}>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--faint)", cursor: "pointer", fontSize: 24, padding: "4px 8px" }}>
             ×
           </button>
         </div>
 
         <div style={{ padding: "18px 24px 24px" }}>
           {loading ? (
-            <div style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: "30px 0" }}>Loading…</div>
+            <div style={{ fontSize: 12, color: "var(--faint)", textAlign: "center", padding: "30px 0" }}>Loading…</div>
           ) : needsMigration ? (
-            <div className="sc" style={{ background: "#fef3c7", borderColor: "#fcd34d" }}>
-              <div style={{ fontSize: 12, color: "#92400e", lineHeight: 1.6 }}>
+            <div className="sc" style={{ background: "var(--warn-soft)", borderColor: "var(--warn)" }}>
+              <div style={{ fontSize: 12, color: "var(--warn-ink)", lineHeight: 1.6 }}>
                 ⚠️ To enable the Backtest area, run <b>sql/0008_backtest.sql</b> once in your Supabase SQL editor.
               </div>
             </div>
@@ -153,9 +153,9 @@ export default function BacktestArea({ userId, trades, tags, instrumentMeta, day
                 <button
                   onClick={() => toggleRecording(openFolder.id)}
                   style={{
-                    border: `1px solid ${activeId === openFolder.id ? "#16a34a" : "#e2e8f0"}`,
-                    background: activeId === openFolder.id ? "#dcfce7" : "#f8fafc",
-                    color: activeId === openFolder.id ? "#16a34a" : "#64748b",
+                    border: `1px solid ${activeId === openFolder.id ? "var(--good)" : "var(--border)"}`,
+                    background: activeId === openFolder.id ? "var(--good-soft)" : "var(--surface-2)",
+                    color: activeId === openFolder.id ? "var(--good)" : "var(--ink-muted)",
                     borderRadius: 8,
                     padding: "7px 14px",
                     cursor: "pointer",
@@ -173,24 +173,24 @@ export default function BacktestArea({ userId, trades, tags, instrumentMeta, day
 
               <div className="sc" style={{ display: "flex", gap: 20, marginBottom: 14 }}>
                 <div>
-                  <div style={{ fontSize: 9, color: "#64748b", textTransform: "uppercase" }}>Total P&L</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: totalSum.pnl >= 0 ? "#16a34a" : "#dc2626", fontFamily: "'Syne',sans-serif" }}>{f$(totalSum.pnl)}</div>
+                  <div style={{ fontSize: 9, color: "var(--ink-muted)", textTransform: "uppercase" }}>Total P&L</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: totalSum.pnl >= 0 ? "var(--good)" : "var(--bad)", fontFamily: "'Syne',sans-serif" }}>{f$(totalSum.pnl)}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 9, color: "#64748b", textTransform: "uppercase" }}>Trades</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a", fontFamily: "'Syne',sans-serif" }}>{totalSum.count}</div>
+                  <div style={{ fontSize: 9, color: "var(--ink-muted)", textTransform: "uppercase" }}>Trades</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: "var(--ink)", fontFamily: "'Syne',sans-serif" }}>{totalSum.count}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 9, color: "#64748b", textTransform: "uppercase" }}>Win Rate</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a", fontFamily: "'Syne',sans-serif" }}>{totalSum.wr}%</div>
+                  <div style={{ fontSize: 9, color: "var(--ink-muted)", textTransform: "uppercase" }}>Win Rate</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: "var(--ink)", fontFamily: "'Syne',sans-serif" }}>{totalSum.wr}%</div>
                 </div>
               </div>
 
               <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-                <button onClick={() => setFolderTab("calendar")} className="pill" style={folderTab === "calendar" ? { background: "#5b52e0", color: "#fff", borderColor: "#5b52e0" } : {}}>
+                <button onClick={() => setFolderTab("calendar")} className="pill" style={folderTab === "calendar" ? { background: "var(--accent)", color: "var(--on-accent)", borderColor: "var(--accent)" } : {}}>
                   לוח שנה
                 </button>
-                <button onClick={() => setFolderTab("list")} className="pill" style={folderTab === "list" ? { background: "#5b52e0", color: "#fff", borderColor: "#5b52e0" } : {}}>
+                <button onClick={() => setFolderTab("list")} className="pill" style={folderTab === "list" ? { background: "var(--accent)", color: "var(--on-accent)", borderColor: "var(--accent)" } : {}}>
                   כל העסקאות ({viewTrades.length})
                 </button>
               </div>
@@ -227,7 +227,7 @@ export default function BacktestArea({ userId, trades, tags, instrumentMeta, day
               </div>
 
               {folders.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "40px 0", color: "#94a3b8" }}>
+                <div style={{ textAlign: "center", padding: "40px 0", color: "var(--faint)" }}>
                   <div style={{ fontSize: 34 }}>⏪</div>
                   <div style={{ fontSize: 13, marginTop: 8 }}>No backtest folders yet — create one per strategy or period.</div>
                 </div>
@@ -250,15 +250,15 @@ export default function BacktestArea({ userId, trades, tags, instrumentMeta, day
                         <>
                           <div style={{ cursor: "pointer", flex: 1, minWidth: 180 }} onClick={() => setOpenId(fld.id)}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 15, fontWeight: 800, color: "#0f172a" }}>{fld.name}</span>
-                              {activeId === fld.id && <span style={{ fontSize: 10, color: "#16a34a", background: "#dcfce7", borderRadius: 4, padding: "1px 6px", fontWeight: 700 }}>● REC</span>}
+                              <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 15, fontWeight: 800, color: "var(--ink)" }}>{fld.name}</span>
+                              {activeId === fld.id && <span style={{ fontSize: 10, color: "var(--good)", background: "var(--good-soft)", borderRadius: 4, padding: "1px 6px", fontWeight: 700 }}>● REC</span>}
                             </div>
-                            <div style={{ fontSize: 11, color: "#64748b", marginTop: 3 }}>
-                              {s.count} trades · <span style={{ color: s.pnl >= 0 ? "#16a34a" : "#dc2626", fontWeight: 600 }}>{f$(s.pnl)}</span> · {s.wr}% WR
+                            <div style={{ fontSize: 11, color: "var(--ink-muted)", marginTop: 3 }}>
+                              {s.count} trades · <span style={{ color: s.pnl >= 0 ? "var(--good)" : "var(--bad)", fontWeight: 600 }}>{f$(s.pnl)}</span> · {s.wr}% WR
                             </div>
                           </div>
                           <div style={{ display: "flex", gap: 6 }}>
-                            <button onClick={() => toggleRecording(fld.id)} className="pill" style={activeId === fld.id ? { background: "#dcfce7", borderColor: "#16a34a", color: "#16a34a" } : {}}>
+                            <button onClick={() => toggleRecording(fld.id)} className="pill" style={activeId === fld.id ? { background: "var(--good-soft)", borderColor: "var(--good)", color: "var(--good)" } : {}}>
                               {activeId === fld.id ? "Stop" : "Record"}
                             </button>
                             <button onClick={() => setOpenId(fld.id)} className="pill">
@@ -267,7 +267,7 @@ export default function BacktestArea({ userId, trades, tags, instrumentMeta, day
                             <button onClick={() => setRenaming({ id: fld.id, name: fld.name })} className="pill">
                               Rename
                             </button>
-                            <button onClick={() => remove(fld.id)} style={{ background: "#fee2e2", border: "1px solid #dc2626", borderRadius: 8, color: "#dc2626", cursor: "pointer", fontSize: 12, padding: "6px 10px" }}>
+                            <button onClick={() => remove(fld.id)} style={{ background: "var(--bad-soft)", border: "1px solid var(--bad)", borderRadius: 8, color: "var(--bad)", cursor: "pointer", fontSize: 12, padding: "6px 10px" }}>
                               Delete
                             </button>
                           </div>
@@ -279,7 +279,7 @@ export default function BacktestArea({ userId, trades, tags, instrumentMeta, day
               )}
 
               {activeId && (
-                <div style={{ marginTop: 12, fontSize: 11, color: "#16a34a", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "8px 12px", lineHeight: 1.5 }}>
+                <div style={{ marginTop: 12, fontSize: 11, color: "var(--good)", background: "var(--good-soft)", border: "1px solid var(--good)", borderRadius: 8, padding: "8px 12px", lineHeight: 1.5 }}>
                   ● TradingView imports are currently recording into <b>{folders.find((f) => f.id === activeId)?.name}</b>. Press “Stop” to send imports back to the live journal.
                 </div>
               )}

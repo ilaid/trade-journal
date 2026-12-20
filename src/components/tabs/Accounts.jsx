@@ -63,20 +63,20 @@ export default function Accounts({ accounts, trades, todayKey, activeId, onSetAc
   return (
     <div dir="rtl">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
-        <span style={{ fontSize: 9, color: "#64748b", textTransform: "uppercase", letterSpacing: ".06em" }}>תיקי מסחר ותוכנית עבודה</span>
+        <span style={{ fontSize: 9, color: "var(--ink-muted)", textTransform: "uppercase", letterSpacing: ".06em" }}>תיקי מסחר ותוכנית עבודה</span>
         <button style={{ ...BP, padding: "8px 16px", fontSize: 12 }} onClick={openNew}>
           + תיק חדש
         </button>
       </div>
 
       {unassigned > 0 && (accounts || []).length > 0 && (
-        <div className="sc" style={{ marginBottom: 12, background: "#fef3c7", borderColor: "#fcd34d", fontSize: 12, color: "#92400e", lineHeight: 1.6 }}>
+        <div className="sc" style={{ marginBottom: 12, background: "var(--warn-soft)", borderColor: "var(--warn)", fontSize: 12, color: "var(--warn-ink)", lineHeight: 1.6 }}>
           יש לך {unassigned} עסקאות שעדיין לא משויכות לאף תיק (מלפני שהוספנו את התכונה). בחר תיק למטה ולחץ "שייך עסקאות ללא תיק".
         </div>
       )}
 
       {(accounts || []).length === 0 ? (
-        <div style={{ textAlign: "center", padding: "50px 0", color: "#94a3b8" }}>
+        <div style={{ textAlign: "center", padding: "50px 0", color: "var(--faint)" }}>
           <div style={{ fontSize: 34 }}>💼</div>
           <div style={{ fontSize: 12, marginTop: 8 }}>אין תיקים עדיין. הגדר תיק כדי לעקוב אחרי הכללים שלך.</div>
         </div>
@@ -104,20 +104,20 @@ export default function Accounts({ accounts, trades, todayKey, activeId, onSetAc
 function AccountRow({ a, stats, isActive, onSetActive, onEdit, onDelete, unassigned, onAdopt }) {
   const line = (l, v, c) => (
     <div style={{ minWidth: 96 }}>
-      <div style={{ fontSize: 9, color: "#64748b" }}>{l}</div>
-      <div style={{ fontSize: 13, fontWeight: 700, color: c || "#0f172a", fontVariantNumeric: "tabular-nums" }}>{v}</div>
+      <div style={{ fontSize: 9, color: "var(--ink-muted)" }}>{l}</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: c || "var(--ink)", fontVariantNumeric: "tabular-nums" }}>{v}</div>
     </div>
   );
   return (
-    <div className="sc" style={{ padding: "14px 16px", borderColor: isActive ? "#5b52e0" : undefined }}>
+    <div className="sc" style={{ padding: "14px 16px", borderColor: isActive ? "var(--accent)" : undefined }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontWeight: 800, color: "#0f172a" }}>{a.name}</span>
-          {a.firm && <span style={{ fontSize: 10, color: "#94a3b8" }}>{a.firm}</span>}
-          <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: "#f1f5f9", color: "#64748b" }}>
+          <span style={{ fontWeight: 800, color: "var(--ink)" }}>{a.name}</span>
+          {a.firm && <span style={{ fontSize: 10, color: "var(--faint)" }}>{a.firm}</span>}
+          <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: "var(--surface-3)", color: "var(--ink-muted)" }}>
             {a.drawdown_type === "static" ? "דראודאון קבוע" : "דראודאון עוקב"}
           </span>
-          {isActive && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: "#eef2ff", color: "#5b52e0" }}>פעיל</span>}
+          {isActive && <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: "var(--accent-soft)", color: "var(--accent)" }}>פעיל</span>}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {!isActive && (
@@ -126,24 +126,24 @@ function AccountRow({ a, stats, isActive, onSetActive, onEdit, onDelete, unassig
             </button>
           )}
           {unassigned > 0 && (
-            <button className="pill" onClick={onAdopt} style={{ fontSize: 10, borderColor: "#d97706", color: "#b45309" }}>
+            <button className="pill" onClick={onAdopt} style={{ fontSize: 10, borderColor: "var(--warn)", color: "var(--warn-ink)" }}>
               שייך {unassigned} עסקאות ללא תיק
             </button>
           )}
           <button className="pill" onClick={onEdit} style={{ fontSize: 10 }}>
             ערוך
           </button>
-          <button onClick={onDelete} style={{ background: "none", border: "none", color: "#cbd5e1", cursor: "pointer", fontSize: 15 }}>
+          <button onClick={onDelete} style={{ background: "none", border: "none", color: "var(--border-2)", cursor: "pointer", fontSize: 15 }}>
             ✕
           </button>
         </div>
       </div>
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
         {line("גודל", f$(stats.size))}
-        {line("יתרה", f$(stats.balance), stats.totalPnl >= 0 ? "#16a34a" : "#dc2626")}
-        {stats.ddBuffer != null && line("מרווח דראודאון", f$(Math.max(0, stats.ddBuffer)), stats.ddBreached ? "#dc2626" : "#0f172a")}
+        {line("יתרה", f$(stats.balance), stats.totalPnl >= 0 ? "var(--good)" : "var(--bad)")}
+        {stats.ddBuffer != null && line("מרווח דראודאון", f$(Math.max(0, stats.ddBuffer)), stats.ddBreached ? "var(--bad)" : "var(--ink)")}
         {stats.dailyLimit != null && line("מגבלה יומית", f$(stats.dailyLimit))}
-        {stats.target != null && line("יעד", `${Math.round(stats.targetPct)}%`, stats.targetHit ? "#16a34a" : "#5b52e0")}
+        {stats.target != null && line("יעד", `${Math.round(stats.targetPct)}%`, stats.targetHit ? "var(--good)" : "var(--accent)")}
         {line("עסקאות", stats.trades)}
       </div>
     </div>
@@ -155,7 +155,7 @@ function Field({ label, hint, children }) {
     <div>
       <span className="fl" style={{ display: "block", textAlign: "right" }}>{label}</span>
       {children}
-      {hint && <div style={{ fontSize: 9, color: "#94a3b8", marginTop: 3 }}>{hint}</div>}
+      {hint && <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 3 }}>{hint}</div>}
     </div>
   );
 }
@@ -163,7 +163,7 @@ function Field({ label, hint, children }) {
 function AccountForm({ f, set, save, busy, onCancel, isNew }) {
   return (
     <div dir="rtl">
-      <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 14 }}>{isNew ? "תיק חדש" : "עריכת תיק"}</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)", marginBottom: 14 }}>{isNew ? "תיק חדש" : "עריכת תיק"}</div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
         <Field label="שם התיק"><input className="inp" value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Lucid 25K" /></Field>

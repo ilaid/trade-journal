@@ -1,20 +1,63 @@
 :root {
+  color-scheme: light;
   --page: #e7e9f1;
   --surface: #ffffff;
   --surface-2: #f6f7fb;
   --surface-3: #eef0f7;
   --border: #dde1ec;
+  --border-2: #cbd5e1;
   --ink: #1a1c2e;
-  --ink-2: #3c3f52;
-  --ink-muted: #6b6e83;
-  --faint: #9a9db2;
+  --ink-2: #334155;
+  --ink-3: #475569;
+  --ink-muted: #64748b;
+  --faint: #94a3b8;
   --accent: #5b52e0;
   --accent-soft: #e9e7fb;
+  --accent-2: #7c3aed;
   --good: #16a34a;
   --good-soft: #dcfce7;
   --bad: #dc2626;
   --bad-soft: #fee2e2;
+  --warn: #d97706;
+  --warn-soft: #fef3c7;
+  --warn-ink: #92400e;
+  --info: #0284c7;
+  --info-soft: #e0f2fe;
+  --info-ink: #0369a1;
+  --on-accent: #ffffff;
+  --scrim: rgba(15, 23, 42, 0.35);
   --shadow: 0 1px 2px rgba(26, 28, 46, 0.04), 0 6px 16px rgba(26, 28, 46, 0.06);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0d14;
+  --surface: #12151f;
+  --surface-2: #171b27;
+  --surface-3: #1d2231;
+  --border: #2b3142;
+  --border-2: #39405a;
+  --ink: #eef0f6;
+  --ink-2: #d4d9e4;
+  --ink-3: #b9c0d0;
+  --ink-muted: #949db4;
+  --faint: #79819a;
+  --accent: #8b83ff;
+  --accent-soft: #241f4d;
+  --accent-2: #a78bfa;
+  --good: #22c55e;
+  --good-soft: #0f2d1b;
+  --bad: #f05252;
+  --bad-soft: #3b1518;
+  --warn: #f0b429;
+  --warn-soft: #33280a;
+  --warn-ink: #f5cf6b;
+  --info: #38bdf8;
+  --info-soft: #0c2437;
+  --info-ink: #7dd3fc;
+  --on-accent: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.55);
 }
 
 * {
@@ -37,11 +80,11 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border-2);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--faint);
 }
 input,
 textarea,
@@ -87,7 +130,7 @@ select {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.35);
+  background: var(--scrim);
   backdrop-filter: blur(4px);
   z-index: 200;
   display: flex;
@@ -103,7 +146,7 @@ select {
   max-width: 680px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 24px 60px var(--scrim);
   animation: su 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -172,7 +215,7 @@ select {
   margin-bottom: 8px;
 }
 .tr:hover {
-  border-color: #cbd5e1;
+  border-color: var(--border-2);
   box-shadow: var(--shadow);
 }
 

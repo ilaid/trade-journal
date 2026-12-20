@@ -69,10 +69,10 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
       <div className="mbox" style={{ maxWidth: 760 }}>
         <div style={{ padding: "20px 24px 0", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
-            <div style={{ fontFamily: "'Syne',sans-serif", fontSize: 17, fontWeight: 800, color: "#0f172a" }}>Import Trades</div>
-            <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 2 }}>Step {step} of 3</div>
+            <div style={{ fontFamily: "'Syne',sans-serif", fontSize: 17, fontWeight: 800, color: "var(--ink)" }}>Import Trades</div>
+            <div style={{ fontSize: 10, color: "var(--faint)", marginTop: 2 }}>Step {step} of 3</div>
           </div>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 22, lineHeight: 1 }}>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--faint)", cursor: "pointer", fontSize: 22, lineHeight: 1 }}>
             ×
           </button>
         </div>
@@ -80,7 +80,7 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
         <div style={{ padding: "16px 24px 24px" }}>
           {result !== null ? (
             <div style={{ textAlign: "center", padding: "30px 0" }}>
-              <div style={{ fontSize: 15, color: "#16a34a", fontWeight: 700, marginBottom: 8 }}>✓ Imported {result} trade{result === 1 ? "" : "s"}</div>
+              <div style={{ fontSize: 15, color: "var(--good)", fontWeight: 700, marginBottom: 8 }}>✓ Imported {result} trade{result === 1 ? "" : "s"}</div>
               <button style={BP} onClick={onClose}>
                 Done
               </button>
@@ -89,7 +89,7 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
             <>
               {step === 1 && (
                 <>
-                  <div style={{ fontSize: 12, color: "#64748b", marginBottom: 14, lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 12, color: "var(--ink-muted)", marginBottom: 14, lineHeight: 1.5 }}>
                     Upload a CSV export where each row is one completed trade (entry + exit + P&amp;L). Works with most brokers' "trade history" / "performance report" exports.
                   </div>
                   <div style={{ marginBottom: 12 }}>
@@ -97,19 +97,19 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
                     <input className="inp" value={broker} onChange={(e) => setBroker(e.target.value)} placeholder="e.g. Tradovate, NinjaTrader…" />
                   </div>
                   <input type="file" accept=".csv" onChange={onFile} className="inp" />
-                  {parseError && <div style={{ color: "#dc2626", fontSize: 11, marginTop: 8 }}>{parseError}</div>}
+                  {parseError && <div style={{ color: "var(--bad)", fontSize: 11, marginTop: 8 }}>{parseError}</div>}
                 </>
               )}
 
               {step === 2 && (
                 <>
-                  <div style={{ fontSize: 9, color: "#64748b", marginBottom: 12, textTransform: "uppercase" }}>Map CSV Columns</div>
+                  <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 12, textTransform: "uppercase" }}>Map CSV Columns</div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                     {IMPORT_FIELDS.map((f) => (
                       <div key={f.key}>
                         <span className="fl">
                           {f.label}
-                          {f.required && <span style={{ color: "#dc2626" }}> *</span>}
+                          {f.required && <span style={{ color: "var(--bad)" }}> *</span>}
                         </span>
                         <select className="inp" value={mapping[f.key]?.column || ""} onChange={(e) => setMap(f.key, e.target.value)}>
                           <option value="">— not mapped —</option>
@@ -122,8 +122,8 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
                       </div>
                     ))}
                   </div>
-                  {parseError && <div style={{ color: "#dc2626", fontSize: 11, marginTop: 10 }}>{parseError}</div>}
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, paddingTop: 14, borderTop: "1px solid #f1f5f9" }}>
+                  {parseError && <div style={{ color: "var(--bad)", fontSize: 11, marginTop: 10 }}>{parseError}</div>}
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--surface-3)" }}>
                     <button className="pill" onClick={() => setStep(1)}>
                       ← Back
                     </button>
@@ -136,21 +136,21 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
 
               {step === 3 && (
                 <>
-                  <div style={{ fontSize: 9, color: "#64748b", marginBottom: 10, textTransform: "uppercase" }}>
+                  <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 10, textTransform: "uppercase" }}>
                     Preview ({preview.filter((r) => checked[r._rowIndex]).length} of {preview.length} selected)
                   </div>
-                  <div style={{ maxHeight: 360, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: 8 }}>
+                  <div style={{ maxHeight: 360, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 8 }}>
                     {preview.map((r) => {
                       const hasError = r._errors.length > 0;
                       return (
-                        <div key={r._rowIndex} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid #f1f5f9", opacity: hasError ? 0.5 : 1 }}>
+                        <div key={r._rowIndex} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderBottom: "1px solid var(--surface-3)", opacity: hasError ? 0.5 : 1 }}>
                           <input type="checkbox" disabled={hasError} checked={!!checked[r._rowIndex]} onChange={(e) => setChecked((c) => ({ ...c, [r._rowIndex]: e.target.checked }))} />
-                          <span style={{ fontSize: 11, color: "#475569", minWidth: 90 }}>{r.date || "?"}</span>
-                          <span style={{ fontSize: 11, color: "#5b52e0", minWidth: 40 }}>{r.instrument || "?"}</span>
-                          <span style={{ fontSize: 11, color: r.direction === "Long" ? "#16a34a" : "#dc2626", minWidth: 50 }}>{r.direction || "?"}</span>
-                          <span style={{ fontSize: 11, color: "#475569", minWidth: 60 }}>{r.entryPrice}</span>
-                          <span style={{ fontSize: 11, color: "#475569", minWidth: 60 }}>{r.exitPrice}</span>
-                          <span style={{ fontSize: 11, color: "#64748b", flex: 1 }}>
+                          <span style={{ fontSize: 11, color: "var(--ink-3)", minWidth: 90 }}>{r.date || "?"}</span>
+                          <span style={{ fontSize: 11, color: "var(--accent)", minWidth: 40 }}>{r.instrument || "?"}</span>
+                          <span style={{ fontSize: 11, color: r.direction === "Long" ? "var(--good)" : "var(--bad)", minWidth: 50 }}>{r.direction || "?"}</span>
+                          <span style={{ fontSize: 11, color: "var(--ink-3)", minWidth: 60 }}>{r.entryPrice}</span>
+                          <span style={{ fontSize: 11, color: "var(--ink-3)", minWidth: 60 }}>{r.exitPrice}</span>
+                          <span style={{ fontSize: 11, color: "var(--ink-muted)", flex: 1 }}>
                             {hasError && `⚠ bad ${r._errors.join(", ")}`}
                             {!hasError && r.isDuplicate && "possible duplicate"}
                           </span>
@@ -158,7 +158,7 @@ export default function ImportModal({ CT, existingTrades, onImport, onClose }) {
                       );
                     })}
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, paddingTop: 14, borderTop: "1px solid #f1f5f9" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--surface-3)" }}>
                     <button className="pill" onClick={() => setStep(2)}>
                       ← Back
                     </button>

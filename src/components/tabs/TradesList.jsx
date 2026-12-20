@@ -88,16 +88,16 @@ export default function TradesList({ trades, tags, instrumentMeta, openEdit, del
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <span style={{ fontSize: 11, color: "#64748b" }}>
+        <span style={{ fontSize: 11, color: "var(--ink-muted)" }}>
           {filtered.length} {active ? `of ${trades.length}` : ""} trades
         </span>
         {filtered.length > 0 && (
-          <span style={{ fontSize: 13, fontWeight: 700, color: filteredPnl >= 0 ? "#16a34a" : "#dc2626", fontVariantNumeric: "tabular-nums" }}>{f$(filteredPnl)}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: filteredPnl >= 0 ? "var(--good)" : "var(--bad)", fontVariantNumeric: "tabular-nums" }}>{f$(filteredPnl)}</span>
         )}
       </div>
 
       {filtered.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 0", color: "#94a3b8" }}>
+        <div style={{ textAlign: "center", padding: "60px 0", color: "var(--faint)" }}>
           <div style={{ fontSize: 36 }}>📋</div>
           <div style={{ fontSize: 12, marginTop: 8 }}>{active ? "No trades match these filters" : "No trades yet"}</div>
         </div>

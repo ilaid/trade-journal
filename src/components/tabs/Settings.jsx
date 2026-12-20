@@ -5,6 +5,7 @@ import { loadInstruments } from "../../lib/instruments";
 import AutoImportCard from "../AutoImportCard";
 import BrokerConnectCard from "../BrokerConnectCard";
 import PositionColorsCard from "../PositionColorsCard";
+import { alpha } from "../../lib/color";
 
 export default function Settings({ trades, user, setTrades, sb, CT, INST, instrumentMeta, userId, accounts = [], onInstrumentsChanged }) {
   const [form, setForm] = useState({ symbol: "", label: "", tickSize: "", tickValue: "", color: TCOLORS[0] });
@@ -39,14 +40,14 @@ export default function Settings({ trades, user, setTrades, sb, CT, INST, instru
   return (
     <>
       <div className="sc" style={{ maxWidth: 460, marginBottom: 10 }}>
-        <div style={{ fontSize: 9, color: "#64748b", marginBottom: 8, textTransform: "uppercase" }}>☁️ Cloud Sync</div>
+        <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 8, textTransform: "uppercase" }}>☁️ Cloud Sync</div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#16a34a" }} />
-          <span style={{ fontSize: 11, color: "#16a34a" }}>
+          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--good)" }} />
+          <span style={{ fontSize: 11, color: "var(--good)" }}>
             {trades.length} trades synced · {user.email}
           </span>
         </div>
-        <div style={{ fontSize: 11, color: "#64748b" }}>All data saved to Supabase. Access from any device.</div>
+        <div style={{ fontSize: 11, color: "var(--ink-muted)" }}>All data saved to Supabase. Access from any device.</div>
       </div>
 
       <AutoImportCard userId={userId} />
@@ -56,15 +57,15 @@ export default function Settings({ trades, user, setTrades, sb, CT, INST, instru
       <PositionColorsCard userId={userId} />
 
       <div className="sc" style={{ maxWidth: 460, marginBottom: 10 }}>
-        <div style={{ fontSize: 9, color: "#64748b", marginBottom: 10, textTransform: "uppercase" }}>Instruments</div>
+        <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 10, textTransform: "uppercase" }}>Instruments</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
           {(INST || []).map((sym) => (
-            <span key={sym} style={{ fontSize: 11, padding: "3px 9px", borderRadius: 5, background: `${instrumentMeta?.[sym]?.color || "#5b52e0"}22`, color: instrumentMeta?.[sym]?.color || "#5b52e0" }}>
-              {sym} <span style={{ color: "#64748b" }}>({(CT?.[sym] || []).length})</span>
+            <span key={sym} style={{ fontSize: 11, padding: "3px 9px", borderRadius: 5, background: `${alpha(instrumentMeta?.[sym]?.color || "var(--accent)", 13)}`, color: instrumentMeta?.[sym]?.color || "var(--accent)" }}>
+              {sym} <span style={{ color: "var(--ink-muted)" }}>({(CT?.[sym] || []).length})</span>
             </span>
           ))}
         </div>
-        <div style={{ fontSize: 10, color: "#64748b", marginBottom: 8, textTransform: "uppercase" }}>+ Add Custom Instrument</div>
+        <div style={{ fontSize: 10, color: "var(--ink-muted)", marginBottom: 8, textTransform: "uppercase" }}>+ Add Custom Instrument</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
           <input className="inp" placeholder="Symbol (e.g. SI)" value={form.symbol} onChange={(e) => setForm((f) => ({ ...f, symbol: e.target.value }))} />
           <input className="inp" placeholder="Label (e.g. Silver)" value={form.label} onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))} />
@@ -76,21 +77,21 @@ export default function Settings({ trades, user, setTrades, sb, CT, INST, instru
             <div key={c} onClick={() => setForm((f) => ({ ...f, color: c }))} style={{ width: 20, height: 20, borderRadius: "50%", background: c, cursor: "pointer", border: `2px solid ${form.color === c ? "white" : "transparent"}` }} />
           ))}
         </div>
-        {error && <div style={{ color: "#dc2626", fontSize: 11, marginBottom: 8 }}>{error}</div>}
+        {error && <div style={{ color: "var(--bad)", fontSize: 11, marginBottom: 8 }}>{error}</div>}
         <button onClick={addInstrument} disabled={saving} style={{ ...BP, padding: "7px 16px", fontSize: 11 }}>
           {saving ? "Adding…" : "+ Add Instrument"}
         </button>
       </div>
 
       <div className="sc" style={{ maxWidth: 460, marginBottom: 10 }}>
-        <div style={{ fontSize: 9, color: "#64748b", marginBottom: 8, textTransform: "uppercase" }}>Export</div>
+        <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 8, textTransform: "uppercase" }}>Export</div>
         <button onClick={() => exportCSV(trades)} style={{ ...BP, padding: "7px 16px", fontSize: 11 }}>
           ↓ Export CSV
         </button>
       </div>
 
       <div className="sc" style={{ maxWidth: 460 }}>
-        <div style={{ fontSize: 9, color: "#64748b", marginBottom: 10, textTransform: "uppercase" }}>Danger Zone</div>
+        <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 10, textTransform: "uppercase" }}>Danger Zone</div>
         <button
           onClick={async () => {
             if (!window.confirm("Delete ALL trades permanently?")) return;
@@ -99,7 +100,7 @@ export default function Settings({ trades, user, setTrades, sb, CT, INST, instru
             await sb.from("trades").delete().eq("user_id", user.id);
             setTrades([]);
           }}
-          style={{ background: "#fee2e2", border: "1px solid #dc2626", borderRadius: 8, color: "#dc2626", padding: "8px 16px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}
+          style={{ background: "var(--bad-soft)", border: "1px solid var(--bad)", borderRadius: 8, color: "var(--bad)", padding: "8px 16px", cursor: "pointer", fontSize: 11, fontFamily: "'Inter',system-ui,sans-serif" }}
         >
           Clear All Trades
         </button>

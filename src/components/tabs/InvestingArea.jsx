@@ -107,27 +107,27 @@ export default function InvestingArea({ userId, onClose }) {
 
   const card = (label, value, color) => (
     <div className="sc" style={{ flex: "1 1 120px", padding: "12px 14px" }}>
-      <div style={{ fontSize: 9, color: "#64748b", textTransform: "uppercase", letterSpacing: ".05em" }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 800, color: color || "#0f172a", marginTop: 4 }}>{value}</div>
+      <div style={{ fontSize: 9, color: "var(--ink-muted)", textTransform: "uppercase", letterSpacing: ".05em" }}>{label}</div>
+      <div style={{ fontSize: 18, fontWeight: 800, color: color || "var(--ink)", marginTop: 4 }}>{value}</div>
     </div>
   );
 
   return (
     <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="mbox" style={{ maxWidth: 940, width: "94%", maxHeight: "92vh", overflowY: "auto" }} dir="rtl">
-        <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #f1f5f9" }}>
-          <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 18, fontWeight: 800, color: "#0f172a" }}>📈 תיק השקעות</span>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", fontSize: 24, padding: "4px 8px" }}>
+        <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--surface-3)" }}>
+          <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 18, fontWeight: 800, color: "var(--ink)" }}>📈 תיק השקעות</span>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "var(--faint)", cursor: "pointer", fontSize: 24, padding: "4px 8px" }}>
             ×
           </button>
         </div>
 
         <div style={{ padding: "18px 24px 24px" }}>
           {loading ? (
-            <div style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: "30px 0" }}>טוען…</div>
+            <div style={{ fontSize: 12, color: "var(--faint)", textAlign: "center", padding: "30px 0" }}>טוען…</div>
           ) : needsMig ? (
-            <div className="sc" style={{ background: "#fef3c7", borderColor: "#fcd34d" }}>
-              <div style={{ fontSize: 12, color: "#92400e", lineHeight: 1.7, textAlign: "right" }}>
+            <div className="sc" style={{ background: "var(--warn-soft)", borderColor: "var(--warn)" }}>
+              <div style={{ fontSize: 12, color: "var(--warn-ink)", lineHeight: 1.7, textAlign: "right" }}>
                 כדי להפעיל את אזור ההשקעות, הרץ פעם אחת ב-Supabase SQL editor את הקובץ:
                 <br />
                 <b>sql/0010_investments.sql</b>
@@ -138,11 +138,11 @@ export default function InvestingArea({ userId, onClose }) {
           ) : (
             <>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-                {card("רווח ממומש", f$(summary.totalPnl), summary.totalPnl >= 0 ? "#16a34a" : "#dc2626")}
-                {card("תשואה ממוצעת", pct(summary.avgRet), summary.avgRet == null ? "#94a3b8" : summary.avgRet >= 0 ? "#16a34a" : "#dc2626")}
-                {card("Win Rate", `${summary.wr}%`, "#5b52e0")}
-                {card("פתוחות", summary.open, "#0f172a")}
-                {card("סגורות", summary.closed, "#0f172a")}
+                {card("רווח ממומש", f$(summary.totalPnl), summary.totalPnl >= 0 ? "var(--good)" : "var(--bad)")}
+                {card("תשואה ממוצעת", pct(summary.avgRet), summary.avgRet == null ? "var(--faint)" : summary.avgRet >= 0 ? "var(--good)" : "var(--bad)")}
+                {card("Win Rate", `${summary.wr}%`, "var(--accent)")}
+                {card("פתוחות", summary.open, "var(--ink)")}
+                {card("סגורות", summary.closed, "var(--ink)")}
               </div>
 
               <div style={{ display: "flex", justifyContent: "flex-start", marginBottom: 12 }}>
@@ -152,7 +152,7 @@ export default function InvestingArea({ userId, onClose }) {
               </div>
 
               {items.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "50px 0", color: "#94a3b8" }}>
+                <div style={{ textAlign: "center", padding: "50px 0", color: "var(--faint)" }}>
                   <div style={{ fontSize: 34 }}>📈</div>
                   <div style={{ fontSize: 12, marginTop: 8 }}>אין עדיין פוזיציות. הוסף את הראשונה.</div>
                 </div>
@@ -179,23 +179,23 @@ function InvestRow({ r, onEdit, onDelete }) {
     <div className="sc" style={{ padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontWeight: 800, color: "#0f172a" }}>{r.symbol}</span>
-          <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: r.direction === "Short" ? "#fee2e2" : "#dcfce7", color: r.direction === "Short" ? "#dc2626" : "#16a34a" }}>{r.direction}</span>
-          <span style={{ fontSize: 10, color: "#94a3b8" }}>{(ASSETS.find((a) => a[0] === r.asset_type) || [])[1] || r.asset_type}</span>
-          <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: closed ? "#f1f5f9" : "#eef2ff", color: closed ? "#64748b" : "#5b52e0" }}>{closed ? "סגורה" : "פתוחה"}</span>
+          <span style={{ fontWeight: 800, color: "var(--ink)" }}>{r.symbol}</span>
+          <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: r.direction === "Short" ? "var(--bad-soft)" : "var(--good-soft)", color: r.direction === "Short" ? "var(--bad)" : "var(--good)" }}>{r.direction}</span>
+          <span style={{ fontSize: 10, color: "var(--faint)" }}>{(ASSETS.find((a) => a[0] === r.asset_type) || [])[1] || r.asset_type}</span>
+          <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 5, background: closed ? "var(--surface-3)" : "var(--accent-soft)", color: closed ? "var(--ink-muted)" : "var(--accent)" }}>{closed ? "סגורה" : "פתוחה"}</span>
         </div>
-        <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+        <div style={{ fontSize: 11, color: "var(--ink-muted)", marginTop: 4 }}>
           כניסה {r.entry_date} @ {r.entry_price} × {r.quantity}
           {closed && ` · יציאה ${r.exit_date} @ ${r.exit_price}`}
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <div style={{ textAlign: "left" }}>
-          <div style={{ fontWeight: 700, color: pnl == null ? "#94a3b8" : pnl >= 0 ? "#16a34a" : "#dc2626", fontVariantNumeric: "tabular-nums" }}>{pnl == null ? "—" : f$(pnl)}</div>
-          <div style={{ fontSize: 11, color: ret == null ? "#94a3b8" : ret >= 0 ? "#16a34a" : "#dc2626" }}>{pct(ret)}</div>
+          <div style={{ fontWeight: 700, color: pnl == null ? "var(--faint)" : pnl >= 0 ? "var(--good)" : "var(--bad)", fontVariantNumeric: "tabular-nums" }}>{pnl == null ? "—" : f$(pnl)}</div>
+          <div style={{ fontSize: 11, color: ret == null ? "var(--faint)" : ret >= 0 ? "var(--good)" : "var(--bad)" }}>{pct(ret)}</div>
         </div>
         <button onClick={onEdit} className="pill" style={{ padding: "5px 10px" }}>ערוך</button>
-        <button onClick={onDelete} style={{ background: "none", border: "none", color: "#cbd5e1", cursor: "pointer", fontSize: 15 }}>✕</button>
+        <button onClick={onDelete} style={{ background: "none", border: "none", color: "var(--border-2)", cursor: "pointer", fontSize: 15 }}>✕</button>
       </div>
     </div>
   );
@@ -213,7 +213,7 @@ function Field({ label, children }) {
 function InvestForm({ f, set, save, saving, onCancel, isNew }) {
   return (
     <div>
-      <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 14, textAlign: "right" }}>{isNew ? "פוזיציה חדשה" : "עריכת פוזיציה"}</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)", marginBottom: 14, textAlign: "right" }}>{isNew ? "פוזיציה חדשה" : "עריכת פוזיציה"}</div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
         <Field label="סימבול / טיקר"><input className="inp" value={f.symbol} onChange={(e) => set("symbol", e.target.value)} placeholder="AAPL" /></Field>

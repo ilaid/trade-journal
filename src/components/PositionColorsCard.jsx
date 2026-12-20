@@ -56,15 +56,15 @@ export default function PositionColorsCard({ userId }) {
 
   return (
     <div className="sc" style={{ maxWidth: 460, marginBottom: 10 }}>
-      <div style={{ fontSize: 9, color: "#64748b", marginBottom: 4, textTransform: "uppercase" }}>🎨 Auto-Fill · צבעי כלי הפוזיציה</div>
-      <div style={{ fontSize: 11, color: "#64748b", marginBottom: 14, lineHeight: 1.5 }}>בחר את הצבעים שאתה משתמש בהם ב-TradingView לכל רמה. המערכת תזהה לפי זה את הכניסה, היעד והסטופ כשתעלה תמונה.</div>
+      <div style={{ fontSize: 9, color: "var(--ink-muted)", marginBottom: 4, textTransform: "uppercase" }}>🎨 Auto-Fill · צבעי כלי הפוזיציה</div>
+      <div style={{ fontSize: 11, color: "var(--ink-muted)", marginBottom: 14, lineHeight: 1.5 }}>בחר את הצבעים שאתה משתמש בהם ב-TradingView לכל רמה. המערכת תזהה לפי זה את הכניסה, היעד והסטופ כשתעלה תמונה.</div>
 
       {loading ? (
-        <div style={{ fontSize: 11, color: "#94a3b8" }}>טוען…</div>
+        <div style={{ fontSize: 11, color: "var(--faint)" }}>טוען…</div>
       ) : (
         ROWS.map((row) => (
           <div key={row.key} style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 11, color: "#475569", marginBottom: 6, textAlign: "right" }}>{row.label}</div>
+            <div style={{ fontSize: 11, color: "var(--ink-3)", marginBottom: 6, textAlign: "right" }}>{row.label}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {PALETTE.map((c) => (
                 <div
@@ -77,7 +77,7 @@ export default function PositionColorsCard({ userId }) {
                     borderRadius: "50%",
                     background: c.hex,
                     cursor: "pointer",
-                    border: colors[row.key] === c.name ? "3px solid #0f172a" : "1px solid #e2e8f0",
+                    border: colors[row.key] === c.name ? "3px solid var(--ink)" : "1px solid var(--border)",
                     boxSizing: "border-box",
                   }}
                 />
