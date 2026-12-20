@@ -2,11 +2,16 @@ import { useMemo, useState } from "react";
 import { BP, BS } from "../../lib/constants";
 import { f$ } from "../../lib/calc";
 import { accountStats } from "../../lib/accounts";
+import { DAY_NAMES, SIZE_NAMES, isLocked } from "../../lib/rules";
 
 const BLANK_ACC = {
   name: "", firm: "", size: "", profit_target: "", max_drawdown: "",
   drawdown_type: "trailing", daily_loss_limit: "", daily_loss_pct: "",
   consistency_pct: "", status: "active", start_date: "", notes: "",
+  // self-imposed rules
+  risk_per_trade: "", max_contracts: "", weekly_loss_limit: "",
+  max_trades_day: "", max_trades_week: "", session_start: "", session_end: "",
+  trading_days: [], allowed_sizes: [], allowed_instruments: [], rules_locked_until: "",
 };
 
 const STATUSES = [
@@ -16,7 +21,7 @@ const STATUSES = [
   ["archived", "בארכיון"],
 ];
 
-export default function Accounts({ accounts, trades, todayKey, activeId, onSetActive, onCreate, onUpdate, onDelete, onAdopt }) {
+export default function Accounts({ accounts, trades, todayKey, activeId, onSetActive, onCreate, onUpdate, onDelete, onAdopt, INST = [] }) {
   const [editing, setEditing] = useState(null); // null | "new" | row
   const [f, setF] = useState(BLANK_ACC);
   const [busy, setBusy] = useState(false);
@@ -34,6 +39,12 @@ export default function Accounts({ accounts, trades, todayKey, activeId, onSetAc
       size: a.size ?? "", profit_target: a.profit_target ?? "", max_drawdown: a.max_drawdown ?? "",
       daily_loss_limit: a.daily_loss_limit ?? "", daily_loss_pct: a.daily_loss_pct ?? "",
       consistency_pct: a.consistency_pct ?? "", firm: a.firm ?? "", notes: a.notes ?? "", start_date: a.start_date ?? "",
+      risk_per_trade: a.risk_per_trade ?? "", max_contracts: a.max_contracts ?? "", weekly_loss_limit: a.weekly_loss_limit ?? "",
+      max_trades_day: a.max_trades_day ?? "", max_trades_week: a.max_trades_week ?? "",
+      // Postgres hands back "09:30:00"; <input type="time"> wants "09:30".
+      session_start: (a.session_start || "").slice(0, 5), session_end: (a.session_end || "").slice(0, 5),
+      trading_days: a.trading_days || [], allowed_sizes: a.allowed_sizes || [],
+      allowed_instruments: a.allowed_instruments || [], rules_locked_until: a.rules_locked_until ?? "",
     });
     setEditing(a);
   };
@@ -58,7 +69,14 @@ export default function Accounts({ accounts, trades, todayKey, activeId, onSetAc
     setBusy(false);
   };
 
-  if (editing) return <AccountForm f={f} set={set} save={save} busy={busy} onCancel={() => setEditing(null)} isNew={editing === "new"} />;
+  if (editing)
+    return (
+      <AccountForm
+        f={f} set={set} save={save} busy={busy} onCancel={() => setEditing(null)}
+        isNew={editing === "new"} INST={INST} todayKey={todayKey}
+        lockedUntil={editing !== "new" ? editing.rules_locked_until : null}
+      />
+    );
 
   return (
     <div dir="rtl">
@@ -160,7 +178,8 @@ function Field({ label, hint, children }) {
   );
 }
 
-function AccountForm({ f, set, save, busy, onCancel, isNew }) {
+function AccountForm({ f, set, save, busy, onCancel, isNew, INST, todayKey, lockedUntil }) {
+  const locked = isLocked({ rules_locked_until: lockedUntil }, todayKey);
   return (
     <div dir="rtl">
       <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)", marginBottom: 14 }}>{isNew ? "תיק חדש" : "עריכת תיק"}</div>
@@ -200,9 +219,119 @@ function AccountForm({ f, set, save, busy, onCancel, isNew }) {
         <Field label="הערות"><input className="inp" value={f.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
       </div>
 
+      <RulesSection f={f} set={set} INST={INST} locked={locked} lockedUntil={lockedUntil} isNew={isNew} />
+
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 }}>
         <button className="pill" onClick={onCancel}>ביטול</button>
         <button style={BS} onClick={save} disabled={busy}>{busy ? "שומר…" : "✓ שמור תיק"}</button>
+      </div>
+    </div>
+  );
+}
+
+// Toggle a value in and out of an allowlist. An empty list means "no
+// restriction" everywhere in this feature, so clearing the last chip removes
+// the rule rather than forbidding everything.
+const toggleIn = (arr, v) => ((arr || []).includes(v) ? (arr || []).filter((x) => x !== v) : [...(arr || []), v]);
+
+function Chips({ options, value, onChange }) {
+  return (
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {options.map(([v, label]) => {
+        const on = (value || []).includes(v);
+        return (
+          <button key={String(v)} type="button" className={"pill" + (on ? " on" : "")} onClick={() => onChange(toggleIn(value, v))} style={{ fontSize: 11 }}>
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const plusDays = (n) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+function RulesSection({ f, set, INST, locked, lockedUntil, isNew }) {
+  const g3 = { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 };
+
+  return (
+    <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink)", marginBottom: 4 }}>🛡️ החוקים שאני מציב לעצמי</div>
+      <div style={{ fontSize: 11, color: "var(--ink-muted)", marginBottom: 14, lineHeight: 1.6 }}>
+        אלה לא המספרים של חברת הפרופ — אלה שלך. שדה ריק פירושו "בלי הגבלה". המערכת תבדוק כל עסקה מול החוקים ותתריע, אבל היא לא סוגרת פוזיציות בשבילך.
+      </div>
+
+      {locked && (
+        <div className="sc" style={{ marginBottom: 12, background: "var(--accent-soft)", borderColor: "var(--accent)", fontSize: 11, color: "var(--ink-2)", lineHeight: 1.7 }}>
+          🔒 <b>החוקים נעולים עד {lockedUntil}.</b> אפשר להחמיר חוק בכל רגע, אבל לא להקל אותו ולא לקצר את הנעילה — גם לא מכאן. הנעילה נאכפת במסד הנתונים עצמו, כך שהיא תקפה גם אם תנסה לעקוף אותה.
+        </div>
+      )}
+
+      <div style={g3}>
+        <Field label="סיכון מקסימלי לעסקה ($)" hint="הפסד גדול מזה נספר כחריגה">
+          <input className="inp" type="number" step="any" value={f.risk_per_trade} onChange={(e) => set("risk_per_trade", e.target.value)} placeholder="200" />
+        </Field>
+        <Field label="מגבלת הפסד שבועית ($)">
+          <input className="inp" type="number" step="any" value={f.weekly_loss_limit} onChange={(e) => set("weekly_loss_limit", e.target.value)} placeholder="300" />
+        </Field>
+        <Field label="כמות חוזים מקסימלית">
+          <input className="inp" type="number" step="1" value={f.max_contracts} onChange={(e) => set("max_contracts", e.target.value)} placeholder="2" />
+        </Field>
+      </div>
+
+      <div style={g3}>
+        <Field label="עסקאות מקסימום ליום" hint="הבלם מול מסחר יתר">
+          <input className="inp" type="number" step="1" value={f.max_trades_day} onChange={(e) => set("max_trades_day", e.target.value)} placeholder="3" />
+        </Field>
+        <Field label="עסקאות מקסימום לשבוע">
+          <input className="inp" type="number" step="1" value={f.max_trades_week} onChange={(e) => set("max_trades_week", e.target.value)} placeholder="12" />
+        </Field>
+        <Field label="שעות מסחר מותרות" hint="לפי השעה שרשומה בעסקה">
+          <div style={{ display: "flex", gap: 6 }}>
+            <input className="inp" type="time" value={f.session_start} onChange={(e) => set("session_start", e.target.value)} />
+            <input className="inp" type="time" value={f.session_end} onChange={(e) => set("session_end", e.target.value)} />
+          </div>
+        </Field>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+        <Field label="ימי מסחר מותרים" hint="בלי בחירה — כל הימים מותרים">
+          <Chips options={DAY_NAMES.map((n, i) => [i, n])} value={f.trading_days} onChange={(v) => set("trading_days", v)} />
+        </Field>
+        <Field label="גודל חוזה מותר" hint="בלי בחירה — הכל מותר">
+          <Chips options={Object.entries(SIZE_NAMES)} value={f.allowed_sizes} onChange={(v) => set("allowed_sizes", v)} />
+        </Field>
+      </div>
+
+      {INST?.length > 0 && (
+        <Field label="מכשירים מותרים" hint="בלי בחירה — כל המכשירים מותרים">
+          <Chips options={INST.map((s) => [s, s])} value={f.allowed_instruments} onChange={(v) => set("allowed_instruments", v)} />
+        </Field>
+      )}
+
+      <div style={{ marginTop: 14, padding: "12px 14px", borderRadius: 12, border: "1px dashed var(--accent)", background: "var(--surface-2)" }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--ink)", marginBottom: 4 }}>🔒 נעילת החוקים</div>
+        <div style={{ fontSize: 11, color: "var(--ink-muted)", marginBottom: 10, lineHeight: 1.6 }}>
+          הסוחר שמשנה כלל בשעה 14:00 אחרי שני הפסדים הוא לא אותו אדם שכתב אותו בבוקר. בחר תאריך ועד אליו אי אפשר יהיה להקל אף חוק — רק להחמיר.
+          {isNew && " (אפשר גם להגדיר את התיק עכשיו ולנעול בהמשך.)"}
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          <input className="inp" type="date" style={{ width: "auto" }} value={f.rules_locked_until} onChange={(e) => set("rules_locked_until", e.target.value)} />
+          {[7, 14, 30].map((n) => (
+            <button key={n} type="button" className="pill" onClick={() => set("rules_locked_until", plusDays(n))} style={{ fontSize: 11 }}>
+              {n} יום
+            </button>
+          ))}
+          {!locked && f.rules_locked_until && (
+            <button type="button" className="pill" onClick={() => set("rules_locked_until", "")} style={{ fontSize: 11 }}>
+              ✕ בטל נעילה
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
