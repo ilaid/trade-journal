@@ -36,3 +36,42 @@ E2E_EMAIL=... E2E_PASSWORD=... npm run test:e2e -- --url http://localhost:5173
 צילומי מסך מכל שלב נשמרים ב-`tests/e2e/shots/` — כך שכישלון אפשר לראות, לא לנחש.
 
 </div>
+
+<div dir="rtl">
+
+## משתמש הבדיקות
+
+הבדיקות רצות תחת חשבון זריק ייעודי, לא תחת החשבון שלך:
+
+```
+e2e-1797769009@trademethod.app
+```
+
+הוא רואה רק את הנתונים של עצמו (RLS) ולא נוגע בשום דבר אחר. העסקאות שהוא צובר
+לא מפריעות — כל ספירה בבדיקות היא **הפרש** מול המצב שהיה בתחילת הריצה.
+
+הסיסמה לא נשמרת בריפו ולא עוברת בצ'אט. כדי לקבוע סיסמה (או להחליף אותה),
+הרץ בעורך ה-SQL של Supabase, עם ערך שאתה בוחר:
+
+```sql
+update auth.users
+set encrypted_password = crypt('הסיסמה-שבחרת', gen_salt('bf'))
+where email = 'e2e-1797769009@trademethod.app';
+```
+
+ואז:
+
+```bash
+E2E_EMAIL=e2e-1797769009@trademethod.app E2E_PASSWORD=... npm run test:e2e
+```
+
+### לנקות את מה שהבדיקות צברו
+
+לא חובה, אבל אם הצטברו הרבה שורות:
+
+```sql
+delete from public.trades   where user_id = (select id from auth.users where email = 'e2e-1797769009@trademethod.app');
+delete from public.accounts where user_id = (select id from auth.users where email = 'e2e-1797769009@trademethod.app');
+```
+
+</div>
