@@ -11,7 +11,7 @@ export default function TradeModal({
   form, set, step, setStep, editId, closing,
   addExit, updateExit, removeExit, contractsOk, usedContracts,
   toggleEvent, toggleTag, toggleMistake,
-  tags, CT, INST, totalPnL_form, onClose, onSave, accounts = [], journalTrades = [],
+  tags, CT, INST, totalPnL_form, onClose, onSave, accounts = [], journalTrades = [], saveError = "",
 }) {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMsg, setAiMsg] = useState(null); // {kind:'ok'|'err', text}
@@ -163,7 +163,16 @@ export default function TradeModal({
                     </div>
                     <div>
                       {i === 0 && <span className="fl">Contracts</span>}
-                      <input className="inp" type="number" min="1" value={ex.contracts} onChange={(e) => updateExit(i, "contracts", e.target.value)} placeholder="1" />
+                      {/* Left blank on a single exit, the whole position is
+                          closed — the placeholder says which number that is. */}
+                      <input
+                        className="inp"
+                        type="number"
+                        min="1"
+                        value={ex.contracts}
+                        onChange={(e) => updateExit(i, "contracts", e.target.value)}
+                        placeholder={form.exits.length === 1 ? form.totalContracts || "1" : "1"}
+                      />
                     </div>
                     <div style={{ paddingTop: i === 0 ? 18 : 0 }}>
                       {form.exits.length > 1 && (
@@ -361,6 +370,16 @@ export default function TradeModal({
             journalTrades={journalTrades}
             CT={CT}
           />
+
+          {saveError && (
+            <div
+              dir="rtl"
+              style={{ marginTop: 14, background: "var(--bad-soft)", border: `1px solid ${alpha("var(--bad)", 40)}`, borderRadius: 10, padding: "10px 14px", fontSize: 12, color: "var(--bad)", lineHeight: 1.7 }}
+            >
+              <b>{/נשמרה אבל/.test(saveError) ? "העסקה נשמרה חלקית." : "העסקה לא נשמרה."}</b> שום דבר ממה שמילאת לא אבד — הטופס נשאר פתוח. תוכל לנסות לשמור שוב.
+              <div style={{ fontSize: 11, color: "var(--ink-muted)", marginTop: 6, direction: "ltr", textAlign: "left" }}>{saveError}</div>
+            </div>
+          )}
 
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--surface-3)" }}>
             {step > 1 ? (

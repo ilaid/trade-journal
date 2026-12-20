@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { sb } from "../lib/supabase";
 import { DEFAULT_TAGS, TCOLORS, BP } from "../lib/constants";
-import { gs, lp, calcRR, todayStr, nowTime, wk, mk, tPnL, be, BLANK } from "../lib/calc";
+import { gs, lp, calcRR, todayStr, nowTime, wk, mk, tPnL, be, exitQty, BLANK } from "../lib/calc";
 import { exportCSV } from "../lib/csv";
 import { loadInstruments, pickContract } from "../lib/instruments";
 import { loadSettings, saveSetting } from "../lib/settings";
@@ -87,6 +87,7 @@ export default function TradeJournal({ user, onSignOut }) {
   const [form, setForm] = useState(null);
   const [step, setStep] = useState(1);
   const [closing, setClosing] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [newTag, setNewTag] = useState({ name: "", color: TCOLORS[0] });
   const [editId, setEditId] = useState(null);
   const [calYear, setCalYear] = useState(new Date().getFullYear());
@@ -111,7 +112,12 @@ export default function TradeJournal({ user, onSignOut }) {
       try {
         const [list, active] = await Promise.all([listAccounts(user.id), getActiveAccount(user.id)]);
         setAccounts(list);
-        setActiveAccountId(active);
+        // The stored id can outlive the account it names — deleted on another
+        // device, or from the accounts tab in a different tab of this browser.
+        // Left as-is, every new trade would quietly fail its foreign key.
+        const valid = list.some((a) => a.id === active) ? active : list[0]?.id ?? null;
+        setActiveAccountId(valid);
+        if (valid !== active) await setActiveAccount(user.id, valid);
       } catch {
         // table not migrated yet — the panel simply shows the empty state
       }
@@ -210,6 +216,16 @@ export default function TradeJournal({ user, onSignOut }) {
     let cancelled = false;
     (async () => {
       try {
+        // Most users have no broker connected. Asking the database first costs
+        // one indexed row read; calling the endpoint regardless costs a
+        // serverless invocation on every single page load.
+        const { count } = await sb
+          .from("broker_connections")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .eq("status", "connected");
+        if (!count || cancelled) return;
+
         const r = await syncTradovate();
         const imported = (r.results || []).reduce((s, x) => s + (x.imported || 0), 0);
         if (!cancelled && imported > 0) {
@@ -261,7 +277,15 @@ export default function TradeJournal({ user, onSignOut }) {
         p_source: tradeForm.source || "manual",
         p_broker: tradeForm.broker || null,
         p_external_id: tradeForm.externalId || null,
-        p_exits: tradeForm.exits.filter((e) => e.exitPrice !== "" && e.exitPrice != null).map((e) => ({ exit_price: parseFloat(e.exitPrice), contracts: parseFloat(e.contracts), pnl: e.pnl || 0 })),
+        // A blank quantity used to reach Postgres as NaN → null, which the
+        // not-null constraint refused; a single exit closes the whole position.
+        p_exits: tradeForm.exits
+          .filter((e) => e.exitPrice !== "" && e.exitPrice != null)
+          .map((e) => ({
+            exit_price: parseFloat(e.exitPrice),
+            contracts: parseFloat(exitQty(e, tradeForm)) || 1,
+            pnl: e.pnl || 0,
+          })),
         p_tag_ids: (tradeForm.tags || []).map((name) => tagIdByName[name]).filter(Boolean),
       };
       const { error } = await sb.rpc("save_trade", payload);
@@ -271,7 +295,14 @@ export default function TradeJournal({ user, onSignOut }) {
       if (tradeForm.backtestFolderId) extra.backtest_folder_id = tradeForm.backtestFolderId;
       if (tradeForm.accountId !== undefined) extra.account_id = tradeForm.accountId ?? null;
       if (Object.keys(extra).length) {
-        await sb.from("trades").update(extra).eq("id", tradeForm.id).eq("user_id", user.id);
+        // Ignoring this error used to leave a trade saved but unattached to its
+        // account, so the rule guard and the discipline report never saw it.
+        const { error: extraError } = await sb.from("trades").update(extra).eq("id", tradeForm.id).eq("user_id", user.id);
+        if (extraError) {
+          const e = new Error(`העסקה נשמרה אבל לא שויכה לתיק: ${extraError.message}`);
+          e.savedButUnattached = true;
+          throw e;
+        }
       }
     } catch (e) {
       console.error("Failed to save trade:", e);
@@ -318,11 +349,11 @@ export default function TradeJournal({ user, onSignOut }) {
   useEffect(() => {
     if (!form) return;
     const spec = gs(CT, form.instrument, form.contractTypeId);
-    const exits = form.exits.map((l) => ({ ...l, pnl: lp(form.entryPrice, l.exitPrice, l.contracts, spec, form.direction) }));
+    const exits = form.exits.map((l) => ({ ...l, pnl: lp(form.entryPrice, l.exitPrice, exitQty(l, form), spec, form.direction) }));
     const rr = calcRR(form.entryPrice, form.sl, form.tp, form.direction);
     setForm((f) => ({ ...f, exits, rr }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form?.entryPrice, form?.sl, form?.tp, form?.direction, form?.instrument, form?.contractTypeId]);
+  }, [form?.entryPrice, form?.sl, form?.tp, form?.direction, form?.instrument, form?.contractTypeId, form?.totalContracts]);
 
   const updateExit = (idx, key, val) => {
     const spec = gs(CT, form.instrument, form.contractTypeId);
@@ -330,7 +361,7 @@ export default function TradeJournal({ user, onSignOut }) {
       const exits = f.exits.map((l, i) => {
         if (i !== idx) return l;
         const u = { ...l, [key]: val };
-        u.pnl = lp(f.entryPrice, u.exitPrice, u.contracts, spec, f.direction);
+        u.pnl = lp(f.entryPrice, u.exitPrice, exitQty(u, f), spec, f.direction);
         return u;
       });
       return { ...f, exits };
@@ -339,7 +370,7 @@ export default function TradeJournal({ user, onSignOut }) {
   const addExit = () => setForm((f) => ({ ...f, exits: [...f.exits, be()] }));
   const removeExit = (idx) => setForm((f) => ({ ...f, exits: f.exits.filter((_, i) => i !== idx) }));
   const totalPnL_form = form ? form.exits.reduce((s, l) => s + (l.pnl || 0), 0) : 0;
-  const usedContracts = form ? form.exits.reduce((s, l) => s + (parseFloat(l.contracts) || 0), 0) : 0;
+  const usedContracts = form ? form.exits.reduce((s, l) => s + (parseFloat(exitQty(l, form)) || 0), 0) : 0;
   const contractsOk = !form || usedContracts === 0 || Math.abs(usedContracts - (parseFloat(form.totalContracts) || 0)) < 0.001;
 
   const openAdd = () => {
@@ -373,12 +404,19 @@ export default function TradeJournal({ user, onSignOut }) {
 
   const saveTrade = async () => {
     const trade = { ...form, id: editId || Date.now(), pnl: totalPnL_form };
+    // The list updates at once so the app feels immediate, but a trade that the
+    // database refused must not be left sitting there looking saved: a journal
+    // that quietly loses a trade is worse than one that refuses it loudly.
+    const before = trades;
+    setSaveError("");
     if (editId) setTrades((ts) => ts.map((t) => (t.id === editId ? trade : t)));
     else setTrades((ts) => [trade, ...ts].sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)));
     try {
       await saveTradeToSupabase(trade, totalPnL_form);
-    } catch {
-      // state already optimistically updated; user sees "syncing" clear without a hard error banner for now
+    } catch (e) {
+      setTradesState(before);
+      setSaveError(e?.message || String(e));
+      return; // keep the modal open so nothing the trader typed is lost
     }
     closeModal();
   };
@@ -386,6 +424,7 @@ export default function TradeJournal({ user, onSignOut }) {
   const importTrades = async (normalizedRows, broker) => {
     setSyncing(true);
     const imported = [];
+    const failed = [];
     for (const row of normalizedRows) {
       const contract = pickContract(CT, row.instrument, row._micro);
       if (!contract) continue;
@@ -434,11 +473,14 @@ export default function TradeJournal({ user, onSignOut }) {
         imported.push(trade);
       } catch (e) {
         console.error("Import row failed:", row, e);
+        failed.push(String(e?.message || e));
       }
     }
     setTrades((ts) => [...imported, ...ts].sort((a, b) => b.date.localeCompare(a.date) || (b.time || "").localeCompare(a.time || "")));
     setSyncing(false);
-    return imported.length;
+    // Rows the database refused have to be reported, not just logged: a green
+    // "imported 3" after handing over 10 rows is a lie by omission.
+    return { imported: imported.length, failed: failed.length, reason: failed[0] || null };
   };
 
   const deleteTrade = async (id) => {
@@ -736,6 +778,7 @@ export default function TradeJournal({ user, onSignOut }) {
           totalPnL_form={totalPnL_form}
           accounts={accounts}
           journalTrades={journalTrades}
+          saveError={saveError}
           onClose={closeModal}
           onSave={saveTrade}
         />
