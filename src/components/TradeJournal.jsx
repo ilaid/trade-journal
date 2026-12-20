@@ -17,6 +17,7 @@ import Analytics from "./tabs/Analytics";
 import Setups from "./tabs/Setups";
 import Playbook from "./tabs/Playbook";
 import Settings from "./tabs/Settings";
+import Coach from "./tabs/Coach";
 import BacktestArea from "./tabs/BacktestArea";
 import InvestingArea from "./tabs/InvestingArea";
 import { syncTradovate } from "../lib/broker";
@@ -582,6 +583,7 @@ export default function TradeJournal({ user, onSignOut }) {
           ["calendar", "📅 Calendar"],
           ["trades", "📋 Trades"],
           ["stats", "📈 Analytics"],
+          ["coach", "🧠 מאמן AI"],
           ["tags", "🏷️ Setups"],
           ["playbook", "📓 Playbook"],
           ["settings", "⚙️ Settings"],
@@ -662,6 +664,8 @@ export default function TradeJournal({ user, onSignOut }) {
         {tab === "tags" && <Setups tagStats={tagStats} setModal={setModal} deleteTag={deleteTag} />}
 
         {tab === "playbook" && <Playbook userId={user.id} />}
+
+        {tab === "coach" && <Coach trades={journalTrades} />}
 
         {tab === "settings" && <Settings trades={journalTrades} user={user} setTrades={setTrades} sb={sb} CT={CT} INST={INST} instrumentMeta={instrumentMeta} userId={user.id} accounts={accounts} onInstrumentsChanged={(ct, inst, meta) => { setCT(ct); setINST(inst); setInstrumentMeta(meta); }} />}
       </div>
